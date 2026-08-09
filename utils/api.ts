@@ -1,8 +1,9 @@
 // BuildFlow API utility
-// Uses mock data for MVP — swap API_BASE and remove mock logic to connect to real backend
+// Customers are backed by Supabase; other entities still use in-memory mock data pending rewrite.
 
+import { supabase } from './supabase';
+import { toByteArray } from 'base64-js';
 import {
-  MOCK_CUSTOMERS,
   MOCK_ESTIMATES,
   MOCK_JOBS,
   MOCK_JOB_DETAILS,
@@ -25,6 +26,20 @@ import {
   Payment,
 } from './mockData';
 
+// ─── Supabase Helpers ─────────────────────────────────────────────────────────
+
+async function getBusinessId(): Promise<string> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('User not authenticated');
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('business_id')
+    .eq('id', user.id)
+    .single();
+  if (error || !data?.business_id) throw new Error('Business ID not found');
+  return data.business_id;
+}
+
 export type {
   Customer,
   CustomerDetail,
@@ -42,8 +57,7 @@ export type {
   Payment,
 };
 
-// In-memory store for mutations
-let customers = [...MOCK_CUSTOMERS];
+// In-memory store for mutations (estimates, jobs, invoices still use mock data pending rewrite)
 let estimates = [...MOCK_ESTIMATES];
 let jobs = [...MOCK_JOBS];
 let jobDetails: Record<string, JobDetail> = { ...MOCK_JOB_DETAILS };
@@ -57,12 +71,20 @@ function generateId(): string {
   return Math.random().toString(36).substr(2, 9);
 }
 
+function toByteArray(base64: string): Uint8Array {
+  const binaryString = atob(base64);
+  const bytes = new Uint8Array(binaryString.length);
+  for (let i = 0; i < binaryString.length; i++) {
+    bytes[i] = binaryString.charCodeAt(i);
+  }
+  return bytes;
+}
+
 // ─── Account Deletion ─────────────────────────────────────────────────────────
 
 export async function deleteAllData(): Promise<void> {
   console.log('[API] DELETE /api/account — wiping all local user data');
   await randomDelay();
-  customers = [];
   estimates = [];
   jobs = [];
   jobDetails = {};
@@ -103,14 +125,26 @@ export async function getDashboard(): Promise<DashboardData> {
 export async function listCustomers(): Promise<Customer[]> {
   console.log('[API] GET /api/customers');
   await randomDelay();
-  return [...customers];
+  const businessId = await getBusinessId();
+  const { data, error } = await supabase
+    .from('customers')
+    .select('id, name, phone, email, address, notes, created_at')
+    .eq('business_id', businessId);
+  if (error) throw error;
+  return data || [];
 }
 
 export async function getCustomer(id: string): Promise<CustomerDetail> {
   console.log(`[API] GET /api/customers/${id}`);
   await randomDelay();
-  const customer = customers.find(c => c.id === id);
-  if (!customer) throw new Error('Customer not found');
+  const businessId = await getBusinessId();
+  const { data: customer, error } = await supabase
+    .from('customers')
+    .select('id, name, phone, email, address, notes, created_at')
+    .eq('business_id', businessId)
+    .eq('id', id)
+    .single();
+  if (error || !customer) throw new Error('Customer not found');
   return {
     ...customer,
     estimates: estimates.filter(e => e.customer_id === id),
@@ -122,129 +156,245 @@ export async function getCustomer(id: string): Promise<CustomerDetail> {
 export async function createCustomer(data: { name: string; phone: string; email: string; address: string; notes?: string }): Promise<Customer> {
   console.log('[API] POST /api/customers', data);
   await randomDelay();
-  const newCustomer: Customer = { id: generateId(), ...data, created_at: new Date().toISOString() };
-  customers = [...customers, newCustomer];
+  const businessId = await getBusinessId();
+  const customerId = generateId();
+  const { data: newCustomer, error } = await supabase
+    .from('customers')
+    .insert({
+      id: customerId,
+      business_id: businessId,
+      ...data,
+      created_at: new Date().toISOString(),
+    })
+    .select('id, name, phone, email, address, notes, created_at')
+    .single();
+  if (error) throw error;
   return newCustomer;
 }
 
 export async function updateCustomer(id: string, data: Partial<Customer>): Promise<Customer> {
   console.log(`[API] PUT /api/customers/${id}`, data);
   await randomDelay();
-  customers = customers.map(c => c.id === id ? { ...c, ...data } : c);
-  return customers.find(c => c.id === id)!;
+  const businessId = await getBusinessId();
+  const { data: updated, error } = await supabase
+    .from('customers')
+    .update(data)
+    .eq('business_id', businessId)
+    .eq('id', id)
+    .select('id, name, phone, email, address, notes, created_at')
+    .single();
+  if (error) throw error;
+  return updated;
 }
 
 // ─── Estimates ────────────────────────────────────────────────────────────────
 
 export async function listEstimates(): Promise<Estimate[]> {
   console.log('[API] GET /api/estimates');
-  await randomDelay();
-  return [...estimates];
+  const businessId = await getBusinessId();
+  const { data, error } = await supabase
+    .from('estimates')
+    .select('*, customer:customers(id, name)')
+    .eq('business_id', businessId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data || []) as Estimate[];
 }
 
 export async function getEstimate(id: string): Promise<EstimateDetail> {
   console.log(`[API] GET /api/estimates/${id}`);
-  await randomDelay();
-  const estimate = estimates.find(e => e.id === id);
-  if (!estimate) throw new Error('Estimate not found');
-  return { ...estimate, line_items: MOCK_LINE_ITEMS[id] || [] };
+  const businessId = await getBusinessId();
+  const { data: estimate, error } = await supabase
+    .from('estimates')
+    .select('*, customer:customers(id, name)')
+    .eq('business_id', businessId)
+    .eq('id', id)
+    .single();
+  if (error || !estimate) throw new Error('Estimate not found');
+  const { data: lineItems, error: liError } = await supabase
+    .from('estimate_line_items')
+    .select('id, description, quantity, unit_price, total, type')
+    .eq('estimate_id', id);
+  if (liError) throw liError;
+  return { ...(estimate as Estimate), line_items: (lineItems || []) as LineItem[] };
 }
 
 export async function createEstimate(data: { customer_id: string; title: string; description?: string; line_items: Omit<LineItem, 'id' | 'total'>[]; valid_until?: string }): Promise<Estimate> {
   console.log('[API] POST /api/estimates', data);
-  await randomDelay();
-  const customer = customers.find(c => c.id === data.customer_id);
-  const lineItems: LineItem[] = data.line_items.map(li => ({ ...li, id: generateId(), total: li.quantity * li.unit_price }));
-  const total = lineItems.reduce((sum, li) => sum + li.total, 0);
-  const newEstimate: Estimate = {
-    id: generateId(),
-    customer_id: data.customer_id,
-    title: data.title,
-    description: data.description,
-    status: 'draft',
-    total,
-    valid_until: data.valid_until,
-    created_at: new Date().toISOString(),
-    customer: customer ? { id: customer.id, name: customer.name } : undefined,
-  };
-  estimates = [...estimates, newEstimate];
-  MOCK_LINE_ITEMS[newEstimate.id] = lineItems;
-  return newEstimate;
+  const businessId = await getBusinessId();
+  const { data: customer } = await supabase
+    .from('customers')
+    .select('id, name')
+    .eq('business_id', businessId)
+    .eq('id', data.customer_id)
+    .single();
+
+  const lineItemsInput = data.line_items.map(li => ({ ...li, total: li.quantity * li.unit_price }));
+  const total = lineItemsInput.reduce((sum, li) => sum + li.total, 0);
+
+  const { data: newEstimate, error } = await supabase
+    .from('estimates')
+    .insert({
+      business_id: businessId,
+      customer_id: data.customer_id,
+      title: data.title,
+      description: data.description,
+      status: 'draft',
+      total,
+      valid_until: data.valid_until,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+
+  if (lineItemsInput.length > 0) {
+    const { error: liError } = await supabase
+      .from('estimate_line_items')
+      .insert(lineItemsInput.map(li => ({
+        business_id: businessId,
+        estimate_id: newEstimate.id,
+        description: li.description,
+        quantity: li.quantity,
+        unit_price: li.unit_price,
+        total: li.total,
+        type: li.type,
+      })));
+    if (liError) throw liError;
+  }
+
+  return { ...(newEstimate as Estimate), customer: customer ? { id: customer.id, name: customer.name } : undefined };
 }
 
 export async function sendEstimate(id: string): Promise<Estimate> {
   console.log(`[API] POST /api/estimates/${id}/send`);
-  await randomDelay();
-  estimates = estimates.map(e => e.id === id ? { ...e, status: 'sent' as const } : e);
-  return estimates.find(e => e.id === id)!;
+  const businessId = await getBusinessId();
+  const { data, error } = await supabase
+    .from('estimates')
+    .update({ status: 'sent' })
+    .eq('business_id', businessId)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as Estimate;
 }
 
 export async function approveEstimate(id: string): Promise<Estimate> {
   console.log(`[API] POST /api/estimates/${id}/approve`);
-  await randomDelay();
-  estimates = estimates.map(e => e.id === id ? { ...e, status: 'approved' as const } : e);
-  return estimates.find(e => e.id === id)!;
+  const businessId = await getBusinessId();
+  const { data, error } = await supabase
+    .from('estimates')
+    .update({ status: 'approved' })
+    .eq('business_id', businessId)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as Estimate;
 }
 
 // ─── Jobs ─────────────────────────────────────────────────────────────────────
 
 export async function listJobs(date?: string): Promise<Job[]> {
   console.log(`[API] GET /api/jobs${date ? `?date=${date}` : ''}`);
-  await randomDelay();
-  if (date) return jobs.filter(j => j.scheduled_date === date);
-  return [...jobs];
+  const businessId = await getBusinessId();
+  let query = supabase
+    .from('jobs')
+    .select('*, customer:customers(id, name, address)')
+    .eq('business_id', businessId)
+    .order('scheduled_date', { ascending: true });
+  if (date) query = query.eq('scheduled_date', date);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data as Job[];
 }
 
 export async function getJob(id: string): Promise<JobDetail> {
   console.log(`[API] GET /api/jobs/${id}`);
-  await randomDelay();
-  const detail = jobDetails[id];
-  if (!detail) {
-    const job = jobs.find(j => j.id === id);
-    if (!job) throw new Error('Job not found');
-    return { ...job, notes: [], time_entries: [], photos: [] };
-  }
-  return { ...detail };
+  const businessId = await getBusinessId();
+  const { data: job, error } = await supabase
+    .from('jobs')
+    .select('*, customer:customers(id, name, address)')
+    .eq('business_id', businessId)
+    .eq('id', id)
+    .single();
+  if (error) throw error;
+  const [{ data: notes }, { data: time_entries }, { data: photos }] = await Promise.all([
+    supabase.from('job_notes').select('*').eq('job_id', id).order('created_at', { ascending: true }),
+    supabase.from('time_entries').select('*').eq('job_id', id).order('created_at', { ascending: true }),
+    supabase.from('job_photos').select('*').eq('job_id', id).order('created_at', { ascending: true }),
+  ]);
+  return { ...(job as Job), notes: notes ?? [], time_entries: time_entries ?? [], photos: photos ?? [] };
 }
 
 export async function createJob(data: { customer_id: string; title: string; scheduled_date: string; scheduled_time?: string; description?: string; estimate_id?: string; crew_notes?: string }): Promise<Job> {
   console.log('[API] POST /api/jobs', data);
-  await randomDelay();
-  const customer = customers.find(c => c.id === data.customer_id);
-  const newJob: Job = {
-    id: generateId(),
-    ...data,
-    status: 'scheduled',
-    created_at: new Date().toISOString(),
-    customer: customer ? { id: customer.id, name: customer.name, address: customer.address } : undefined,
-  };
-  jobs = [...jobs, newJob];
-  jobDetails[newJob.id] = { ...newJob, notes: [], time_entries: [], photos: [] };
-  return newJob;
+  const businessId = await getBusinessId();
+  const { data: newJob, error } = await supabase
+    .from('jobs')
+    .insert({ business_id: businessId, ...data })
+    .select('*, customer:customers(id, name, address)')
+    .single();
+  if (error) throw error;
+  return newJob as Job;
 }
 
 export async function updateJobStatus(id: string, status: Job['status']): Promise<Job> {
   console.log(`[API] PUT /api/jobs/${id} status=${status}`);
-  await randomDelay();
-  jobs = jobs.map(j => j.id === id ? { ...j, status } : j);
-  if (jobDetails[id]) jobDetails[id] = { ...jobDetails[id], status };
-  return jobs.find(j => j.id === id)!;
+  const businessId = await getBusinessId();
+  const { data, error } = await supabase
+    .from('jobs')
+    .update({ status })
+    .eq('business_id', businessId)
+    .eq('id', id)
+    .select('*, customer:customers(id, name, address)')
+    .single();
+  if (error) throw error;
+  return data as Job;
 }
 
 export async function addJobNote(id: string, content: string): Promise<JobNote> {
   console.log(`[API] POST /api/jobs/${id}/notes`, { content });
-  await randomDelay();
-  const note: JobNote = { id: generateId(), job_id: id, content, created_at: new Date().toISOString() };
-  if (jobDetails[id]) jobDetails[id] = { ...jobDetails[id], notes: [...jobDetails[id].notes, note] };
-  return note;
+  const businessId = await getBusinessId();
+  const { data, error } = await supabase
+    .from('job_notes')
+    .insert({ business_id: businessId, job_id: id, content })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as JobNote;
 }
 
 export async function addTimeEntry(id: string, data: { worker_name: string; hours: number; date: string; notes?: string }): Promise<TimeEntry> {
   console.log(`[API] POST /api/jobs/${id}/time-entries`, data);
-  await randomDelay();
-  const entry: TimeEntry = { id: generateId(), job_id: id, ...data, created_at: new Date().toISOString() };
-  if (jobDetails[id]) jobDetails[id] = { ...jobDetails[id], time_entries: [...jobDetails[id].time_entries, entry] };
-  return entry;
+  const businessId = await getBusinessId();
+  const { data: entry, error } = await supabase
+    .from('time_entries')
+    .insert({ business_id: businessId, job_id: id, ...data })
+    .select()
+    .single();
+  if (error) throw error;
+  return entry as TimeEntry;
+}
+
+export async function addJobPhoto(id: string, data: { base64: string; contentType: string; type: JobPhoto['type']; caption?: string }): Promise<JobPhoto> {
+  console.log(`[API] POST /api/jobs/${id}/photos`, { type: data.type });
+  const businessId = await getBusinessId();
+  const bytes = toByteArray(data.base64);
+  const ext = data.contentType.split('/')[1] || 'jpg';
+  const path = `${businessId}/${id}/${generateId()}.${ext}`;
+  const { error: uploadError } = await supabase.storage
+    .from('job-photos')
+    .upload(path, bytes, { contentType: data.contentType });
+  if (uploadError) throw uploadError;
+  const { data: { publicUrl } } = supabase.storage.from('job-photos').getPublicUrl(path);
+  const { data: photo, error } = await supabase
+    .from('job_photos')
+    .insert({ business_id: businessId, job_id: id, url: publicUrl, type: data.type, caption: data.caption })
+    .select()
+    .single();
+  if (error) throw error;
+  return photo as JobPhoto;
 }
 
 // ─── Invoices ─────────────────────────────────────────────────────────────────
@@ -270,7 +420,13 @@ export async function getInvoice(id: string): Promise<InvoiceDetail> {
 export async function createInvoice(data: { customer_id: string; job_id?: string; estimate_id?: string; line_items: Omit<LineItem, 'id' | 'total'>[]; due_date?: string; notes?: string }): Promise<Invoice> {
   console.log('[API] POST /api/invoices', data);
   await randomDelay();
-  const customer = customers.find(c => c.id === data.customer_id);
+  const businessId = await getBusinessId();
+  const { data: customer } = await supabase
+    .from('customers')
+    .select('id, name')
+    .eq('business_id', businessId)
+    .eq('id', data.customer_id)
+    .single();
   const lineItems: LineItem[] = data.line_items.map(li => ({ ...li, id: generateId(), total: li.quantity * li.unit_price }));
   const total = lineItems.reduce((sum, li) => sum + li.total, 0);
   const newInvoice: Invoice = {

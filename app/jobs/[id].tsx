@@ -33,6 +33,7 @@ import {
   updateJobStatus,
   addJobNote,
   addTimeEntry,
+  addJobPhoto,
   JobDetail,
   JobNote,
   TimeEntry,
@@ -68,6 +69,7 @@ export default function JobDetailScreen() {
   const [timeForm, setTimeForm] = useState({ worker_name: '', hours: '', date: new Date().toISOString().split('T')[0], notes: '' });
   const [savingTime, setSavingTime] = useState(false);
   const [photos, setPhotos] = useState<JobPhoto[]>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   useEffect(() => {
     loadJob();
@@ -146,17 +148,28 @@ export default function JobDetailScreen() {
       mediaTypes: ['images'],
       allowsEditing: true,
       quality: 0.8,
+      base64: true,
     });
     if (!result.canceled && result.assets[0]) {
-      console.log('[JobDetail] Photo selected', result.assets[0].uri);
-      const newPhoto: JobPhoto = {
-        id: Math.random().toString(36).substr(2, 9),
-        job_id: id,
-        url: result.assets[0].uri,
-        type: 'progress',
-        created_at: new Date().toISOString(),
-      };
-      setPhotos(prev => [...prev, newPhoto]);
+      const asset = result.assets[0];
+      console.log('[JobDetail] Photo selected, uploading...', asset.uri);
+      setUploadingPhoto(true);
+      try {
+        const mimeType = asset.mimeType || 'image/jpeg';
+        const base64 = asset.base64 || '';
+        const photo = await addJobPhoto(id, {
+          base64,
+          contentType: mimeType,
+          type: 'progress',
+        });
+        console.log('[JobDetail] Photo uploaded', photo.id);
+        setPhotos(prev => [...prev, photo]);
+      } catch (e) {
+        console.error('[JobDetail] Photo upload failed', e);
+        Alert.alert('Error', 'Could not upload photo. Please try again.');
+      } finally {
+        setUploadingPhoto(false);
+      }
     }
   }, [id]);
 
@@ -330,16 +343,16 @@ export default function JobDetailScreen() {
           <SectionHeader
             title="Photos"
             count={photos.length}
-            actionLabel="Add Photo"
-            onAction={handleAddPhoto}
+            actionLabel={uploadingPhoto ? "Uploading..." : "Add Photo"}
+            onAction={uploadingPhoto ? undefined : handleAddPhoto}
           />
           {photos.length === 0 ? (
             <EmptyState
               icon={<Camera size={24} color={COLORS.primary} />}
               title="No photos yet"
               subtitle="Document before, during, and after the job."
-              actionLabel="Add photo"
-              onAction={handleAddPhoto}
+              actionLabel={uploadingPhoto ? "Uploading..." : "Add photo"}
+              onAction={uploadingPhoto ? undefined : handleAddPhoto}
             />
           ) : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
