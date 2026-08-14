@@ -71,15 +71,6 @@ function generateId(): string {
   return Math.random().toString(36).substr(2, 9);
 }
 
-function toByteArray(base64: string): Uint8Array {
-  const binaryString = atob(base64);
-  const bytes = new Uint8Array(binaryString.length);
-  for (let i = 0; i < binaryString.length; i++) {
-    bytes[i] = binaryString.charCodeAt(i);
-  }
-  return bytes;
-}
-
 // ─── Account Deletion ─────────────────────────────────────────────────────────
 
 export async function deleteAllData(): Promise<void> {
@@ -401,36 +392,120 @@ export async function addJobPhoto(id: string, data: { base64: string; contentTyp
 
 export async function listInvoices(): Promise<Invoice[]> {
   console.log('[API] GET /api/invoices');
-  await randomDelay();
-  return [...invoices];
+  const businessId = await getBusinessId();
+  const { data, error } = await supabase
+    .from('invoices')
+    .select('id, customer_id, job_id, estimate_id, status, total, amount_paid, balance_due, due_date, notes, created_at, customers!inner(id, name)')
+    .eq('business_id', businessId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data || []).map(row => {
+    const customerData = Array.isArray(row.customers) ? row.customers[0] : row.customers;
+    return {
+      id: row.id,
+      customer_id: row.customer_id,
+      job_id: row.job_id,
+      estimate_id: row.estimate_id,
+      status: row.status,
+      total: row.total,
+      amount_paid: row.amount_paid,
+      balance_due: row.balance_due,
+      due_date: row.due_date,
+      notes: row.notes,
+      created_at: row.created_at,
+      customer: customerData ? { id: customerData.id, name: customerData.name } : undefined,
+    };
+  });
 }
 
 export async function getInvoice(id: string): Promise<InvoiceDetail> {
   console.log(`[API] GET /api/invoices/${id}`);
-  await randomDelay();
-  const detail = invoiceDetails[id];
-  if (!detail) {
-    const invoice = invoices.find(i => i.id === id);
-    if (!invoice) throw new Error('Invoice not found');
-    return { ...invoice, line_items: [], payments: [] };
-  }
-  return { ...detail };
+  const businessId = await getBusinessId();
+  const { data: invoice, error: invoiceError } = await supabase
+    .from('invoices')
+    .select('id, customer_id, job_id, estimate_id, status, total, amount_paid, balance_due, due_date, notes, created_at, customers!inner(id, name)')
+    .eq('business_id', businessId)
+    .eq('id', id)
+    .single();
+  if (invoiceError || !invoice) throw invoiceError || new Error('Invoice not found');
+
+  const { data: lineItems } = await supabase
+    .from('invoice_line_items')
+    .select('id, description, quantity, unit_price, total')
+    .eq('invoice_id', id);
+
+  const { data: payments } = await supabase
+    .from('payments')
+    .select('id, invoice_id, amount, payment_method, payment_date, notes, created_at')
+    .eq('invoice_id', id)
+    .order('payment_date', { ascending: false });
+
+  const customerData = Array.isArray(invoice.customers) ? invoice.customers[0] : invoice.customers;
+  return {
+    id: invoice.id,
+    customer_id: invoice.customer_id,
+    job_id: invoice.job_id,
+    estimate_id: invoice.estimate_id,
+    status: invoice.status,
+    total: invoice.total,
+    amount_paid: invoice.amount_paid,
+    balance_due: invoice.balance_due,
+    due_date: invoice.due_date,
+    notes: invoice.notes,
+    created_at: invoice.created_at,
+    customer: customerData ? { id: customerData.id, name: customerData.name } : undefined,
+    line_items: (lineItems || []) as LineItem[],
+    payments: (payments || []) as Payment[],
+  };
 }
 
 export async function createInvoice(data: { customer_id: string; job_id?: string; estimate_id?: string; line_items: Omit<LineItem, 'id' | 'total'>[]; due_date?: string; notes?: string }): Promise<Invoice> {
   console.log('[API] POST /api/invoices', data);
-  await randomDelay();
   const businessId = await getBusinessId();
+  const invoiceId = generateId();
+  const lineItems: LineItem[] = data.line_items.map(li => ({ ...li, id: generateId(), total: li.quantity * li.unit_price }));
+  const total = lineItems.reduce((sum, li) => sum + li.total, 0);
+
+  const { error: invoiceError } = await supabase
+    .from('invoices')
+    .insert({
+      id: invoiceId,
+      business_id: businessId,
+      customer_id: data.customer_id,
+      job_id: data.job_id,
+      estimate_id: data.estimate_id,
+      status: 'draft',
+      total,
+      amount_paid: 0,
+      balance_due: total,
+      due_date: data.due_date,
+      notes: data.notes,
+    });
+  if (invoiceError) throw invoiceError;
+
+  if (lineItems.length > 0) {
+    const { error: lineError } = await supabase
+      .from('invoice_line_items')
+      .insert(lineItems.map(li => ({
+        id: li.id,
+        invoice_id: invoiceId,
+        description: li.description,
+        quantity: li.quantity,
+        unit_price: li.unit_price,
+        total: li.total,
+      })));
+    if (lineError) throw lineError;
+  }
+
   const { data: customer } = await supabase
     .from('customers')
     .select('id, name')
     .eq('business_id', businessId)
     .eq('id', data.customer_id)
     .single();
-  const lineItems: LineItem[] = data.line_items.map(li => ({ ...li, id: generateId(), total: li.quantity * li.unit_price }));
-  const total = lineItems.reduce((sum, li) => sum + li.total, 0);
-  const newInvoice: Invoice = {
-    id: generateId(),
+
+  return {
+    id: invoiceId,
     customer_id: data.customer_id,
     job_id: data.job_id,
     estimate_id: data.estimate_id,
@@ -443,45 +518,76 @@ export async function createInvoice(data: { customer_id: string; job_id?: string
     created_at: new Date().toISOString(),
     customer: customer ? { id: customer.id, name: customer.name } : undefined,
   };
-  invoices = [...invoices, newInvoice];
-  invoiceDetails[newInvoice.id] = { ...newInvoice, line_items: lineItems, payments: [] };
-  return newInvoice;
 }
 
 export async function sendInvoice(id: string): Promise<Invoice> {
   console.log(`[API] POST /api/invoices/${id}/send`);
-  await randomDelay();
-  invoices = invoices.map(i => i.id === id ? { ...i, status: 'sent' as const } : i);
-  if (invoiceDetails[id]) invoiceDetails[id] = { ...invoiceDetails[id], status: 'sent' };
-  return invoices.find(i => i.id === id)!;
+  const businessId = await getBusinessId();
+  const { data, error } = await supabase
+    .from('invoices')
+    .update({ status: 'sent' })
+    .eq('business_id', businessId)
+    .eq('id', id)
+    .select('id, customer_id, job_id, estimate_id, status, total, amount_paid, balance_due, due_date, notes, created_at, customers!inner(id, name)')
+    .single();
+  if (error) throw error;
+
+  const customerData = Array.isArray(data.customers) ? data.customers[0] : data.customers;
+  return {
+    id: data.id,
+    customer_id: data.customer_id,
+    job_id: data.job_id,
+    estimate_id: data.estimate_id,
+    status: data.status,
+    total: data.total,
+    amount_paid: data.amount_paid,
+    balance_due: data.balance_due,
+    due_date: data.due_date,
+    notes: data.notes,
+    created_at: data.created_at,
+    customer: customerData ? { id: customerData.id, name: customerData.name } : undefined,
+  };
 }
 
 export async function recordPayment(id: string, data: { amount: number; payment_method: Payment['payment_method']; payment_date?: string; notes?: string }): Promise<InvoiceDetail> {
   console.log(`[API] POST /api/invoices/${id}/mark-paid`, data);
-  await randomDelay();
-  const invoice = invoices.find(i => i.id === id);
-  if (!invoice) throw new Error('Invoice not found');
-  const payment: Payment = {
-    id: generateId(),
-    invoice_id: id,
-    amount: data.amount,
-    payment_method: data.payment_method,
-    payment_date: data.payment_date || new Date().toISOString().split('T')[0],
-    notes: data.notes,
-    created_at: new Date().toISOString(),
-  };
+  const businessId = await getBusinessId();
+  const paymentId = generateId();
+
+  // Insert payment
+  const { error: paymentError } = await supabase
+    .from('payments')
+    .insert({
+      id: paymentId,
+      invoice_id: id,
+      amount: data.amount,
+      payment_method: data.payment_method,
+      payment_date: data.payment_date || new Date().toISOString().split('T')[0],
+      notes: data.notes,
+    });
+  if (paymentError) throw paymentError;
+
+  // Get current invoice to calculate new totals
+  const { data: invoice, error: invoiceError } = await supabase
+    .from('invoices')
+    .select('amount_paid, total, status')
+    .eq('business_id', businessId)
+    .eq('id', id)
+    .single();
+  if (invoiceError) throw invoiceError;
+
   const newAmountPaid = invoice.amount_paid + data.amount;
   const newBalanceDue = Math.max(0, invoice.total - newAmountPaid);
-  const newStatus: Invoice['status'] = newBalanceDue === 0 ? 'paid' : invoice.status;
-  invoices = invoices.map(i => i.id === id ? { ...i, amount_paid: newAmountPaid, balance_due: newBalanceDue, status: newStatus } : i);
-  if (invoiceDetails[id]) {
-    invoiceDetails[id] = {
-      ...invoiceDetails[id],
-      amount_paid: newAmountPaid,
-      balance_due: newBalanceDue,
-      status: newStatus,
-      payments: [...invoiceDetails[id].payments, payment],
-    };
-  }
-  return invoiceDetails[id];
+  const newStatus = newBalanceDue === 0 ? 'paid' : invoice.status;
+
+  // Update invoice with new totals
+  const { error: updateError } = await supabase
+    .from('invoices')
+    .update({ amount_paid: newAmountPaid, balance_due: newBalanceDue, status: newStatus })
+    .eq('business_id', businessId)
+    .eq('id', id);
+  if (updateError) throw updateError;
+
+  // Return updated invoice detail
+  return getInvoice(id);
 }
