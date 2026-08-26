@@ -18,7 +18,8 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "BuildFlow needs access to your camera to take before/after photos for jobs.",
         "NSPhotoLibraryUsageDescription": "BuildFlow needs access to your photo library to attach before/after photos to jobs."
-      }
+      },
+      "buildNumber": "14"
     },
     "android": {
       "adaptiveIcon": {
