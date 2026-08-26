@@ -15,7 +15,6 @@ import {
   ThemeProvider,
 } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
-import { WidgetProvider } from "@/contexts/WidgetContext";
 import { SubscriptionProvider, useSubscription } from "@/contexts/SubscriptionContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SUBSCRIPTION_FREE_ROUTES } from "@/hooks/useSubscriptionGuard";
@@ -140,7 +139,6 @@ export default function RootLayout() {
           value={colorScheme === "dark" ? CustomDarkTheme : CustomDefaultTheme}
         >
           <SafeAreaProvider>
-            <WidgetProvider>
               <GestureHandlerRootView>
               {onboardingComplete === false && pathname !== "/auth" && pathname !== "/paywall" && pathname !== "/auth-popup" && pathname !== "/auth-callback" && <Redirect href="/onboarding" />}
 
@@ -164,7 +162,6 @@ export default function RootLayout() {
               </Stack>
               <SystemBars style={"auto"} />
               </GestureHandlerRootView>
-            </WidgetProvider>
           </SafeAreaProvider>
         </ThemeProvider>
     </DevErrorBoundary>
