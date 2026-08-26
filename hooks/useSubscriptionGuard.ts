@@ -6,6 +6,7 @@ import { isOnboardingComplete } from "@/utils/onboardingStorage";
 export const SUBSCRIPTION_FREE_ROUTES = [
   "/onboarding",
   "/paywall",
+  "/(tabs)",
   "/profile",
   "/notifications",
   "/help",

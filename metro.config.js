@@ -7,6 +7,19 @@ const config = getDefaultConfig(__dirname);
 
 config.resolver.unstable_enablePackageExports = true;
 
+// Alias AsyncStorage to our mock for Expo Go compatibility
+// This prevents the "Native module is null" error that occurs when
+// libraries like Supabase try to use AsyncStorage in standard Expo Go
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === '@react-native-async-storage/async-storage') {
+    return {
+      filePath: path.join(__dirname, 'utils', 'polyfills', 'asyncStorage.ts'),
+      type: 'sourceFile',
+    };
+  }
+  return context.resolveRequest(context, moduleName, platform);
+};
+
 // Use turborepo to restore the cache when possible
 config.cacheStores = [
     new FileStore({ root: path.join(__dirname, 'node_modules', '.cache', 'metro') }),

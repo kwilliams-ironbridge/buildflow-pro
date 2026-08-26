@@ -68,6 +68,7 @@ export default function PaywallScreen() {
     isWeb,
     purchasePackage,
     restorePurchases,
+    checkSubscription,
     mockWebPurchase,
     mockNativePurchase,
   } = useSubscription();
@@ -85,6 +86,25 @@ export default function PaywallScreen() {
       setSelectedPackage(packages[0]);
     }
   }, [packages, selectedPackage]);
+
+  // Debug logging for dev button visibility issue
+  React.useEffect(() => {
+    const shouldShowDevButton = !isWeb && packages.length === 0 && !loading && __DEV__;
+    console.log('[Paywall Debug] Render state:', {
+      isWeb,
+      packages_length: packages.length,
+      loading,
+      __DEV__,
+      isSubscribed,
+      should_show_dev_button: shouldShowDevButton,
+      all_conditions: {
+        not_isWeb: !isWeb,
+        packages_empty: packages.length === 0,
+        not_loading: !loading,
+        dev_mode: __DEV__,
+      },
+    });
+  }, [isWeb, packages.length, loading, isSubscribed]);
 
   // Handle purchase
   const handlePurchase = async () => {
@@ -359,19 +379,17 @@ export default function PaywallScreen() {
               </View>
             )}
 
-            {/* No packages available - only show on native */}
-            {/* This appears in standard Expo Go because react-native-purchases */}
-            {/* native module is not bundled in Expo Go. Use a dev build to test purchases. */}
+            {/* No packages available. Developer-only copy must NEVER
+                render in production. App Review saw it and filed 2.1(b). */}
             {!isWeb && packages.length === 0 && !loading && (
-              <View style={styles.noPackagesContainer}>
-                <Text style={styles.noPackagesText}>
-                  Purchases are not available in standard Expo Go.
-                </Text>
-                <Text style={[styles.noPackagesText, { marginTop: 8, opacity: 0.7 }]}>
-                  To test purchases, use a development build or production build.
-                  {"\n"}This is expected — your onboarding and storage are working correctly.
-                </Text>
-                {__DEV__ && (
+              __DEV__ ? (
+                <View style={styles.noPackagesContainer}>
+                  <Text style={styles.noPackagesText}>
+                    Purchases are not available in standard Expo Go.
+                  </Text>
+                  <Text style={[styles.noPackagesText, { marginTop: 8, opacity: 0.7 }]}>
+                    Use a development build or production build to test purchases.
+                  </Text>
                   <TouchableOpacity
                     style={styles.devMockButton}
                     onPress={async () => {
@@ -381,8 +399,23 @@ export default function PaywallScreen() {
                   >
                     <Text style={styles.devMockButtonText}>Dev: Simulate Purchase</Text>
                   </TouchableOpacity>
-                )}
-              </View>
+                </View>
+              ) : (
+                <View style={styles.noPackagesContainer}>
+                  <Text style={styles.noPackagesText}>
+                    Plans could not be loaded.
+                  </Text>
+                  <Text style={[styles.noPackagesText, { marginTop: 8, opacity: 0.7 }]}>
+                    Please check your connection and try again.
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.devMockButton}
+                    onPress={() => { checkSubscription(); }}
+                  >
+                    <Text style={styles.devMockButtonText}>Retry</Text>
+                  </TouchableOpacity>
+                </View>
+              )
             )}
           </ScrollView>
 
@@ -689,6 +722,7 @@ const styles = StyleSheet.create({
   packageCard: {
     borderRadius: 16,
     padding: 16,
+    minHeight: 48,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.2)",
     backgroundColor: "rgba(255, 255, 255, 0.1)",
@@ -753,13 +787,15 @@ const styles = StyleSheet.create({
   },
   devMockButton: {
     marginTop: 16,
-    paddingVertical: 10,
+    paddingVertical: 14,
     paddingHorizontal: 20,
+    minHeight: 44,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.4)",
     borderStyle: "dashed",
     alignItems: "center",
+    justifyContent: "center",
   },
   devMockButtonText: {
     color: "rgba(255, 255, 255, 0.7)",
@@ -775,8 +811,10 @@ const styles = StyleSheet.create({
   primaryButton: {
     backgroundColor: "#fff",
     paddingVertical: 16,
+    minHeight: 44,
     borderRadius: 16,
     alignItems: "center",
+    justifyContent: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
@@ -792,8 +830,10 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   secondaryButton: {
-    paddingVertical: 12,
+    paddingVertical: 16,
+    minHeight: 44,
     alignItems: "center",
+    justifyContent: "center",
   },
   secondaryButtonText: {
     fontSize: 16,
@@ -824,9 +864,9 @@ const styles = StyleSheet.create({
     top: 56,
     right: 20,
     zIndex: 10,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 10,
     backgroundColor: "rgba(255, 255, 255, 0.2)",
     justifyContent: "center",
     alignItems: "center",
@@ -878,8 +918,10 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.15)",
   },
   webDialogButton: {
-    paddingVertical: 14,
+    paddingVertical: 16,
+    minHeight: 44,
     alignItems: "center",
+    justifyContent: "center",
   },
   webDialogButtonText: {
     fontSize: 17,
@@ -927,9 +969,9 @@ const styles = StyleSheet.create({
     top: 16,
     right: 20,
     zIndex: 10,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 10,
     backgroundColor: "rgba(255, 255, 255, 0.2)",
     justifyContent: "center",
     alignItems: "center",
@@ -1035,7 +1077,9 @@ const styles = StyleSheet.create({
   exploreButtonInner: {
     backgroundColor: "rgba(255, 255, 255, 0.2)",
     paddingVertical: 18,
+    minHeight: 44,
     alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.3)",
     borderRadius: 16,

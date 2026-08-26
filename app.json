@@ -45,7 +45,9 @@
       "typedRoutes": true
     },
     "extra": {
-      "router": {}
+      "router": {},
+      "revenueCatApiKeyIos": "appl_HpyKHWkOKSCKaoeDKTJipdwqtCq",
+      "revenueCatEntitlementId": "pro"
     }
   }
 }

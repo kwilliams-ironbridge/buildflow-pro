@@ -87,7 +87,11 @@ export async function deleteAllData(): Promise<void> {
 
 export async function getDashboard(): Promise<DashboardData> {
   console.log('[API] GET /api/dashboard');
-  await randomDelay();
+  const [jobs, estimates, invoices] = await Promise.all([
+    listJobs(),
+    listEstimates(),
+    listInvoices(),
+  ]);
   const today = new Date().toISOString().split('T')[0];
   const todaysJobs = jobs.filter(j => j.scheduled_date === today && j.status !== 'cancelled');
   const openEstimates = estimates.filter(e => e.status === 'draft' || e.status === 'sent');
@@ -127,7 +131,6 @@ export async function listCustomers(): Promise<Customer[]> {
 
 export async function getCustomer(id: string): Promise<CustomerDetail> {
   console.log(`[API] GET /api/customers/${id}`);
-  await randomDelay();
   const businessId = await getBusinessId();
   const { data: customer, error } = await supabase
     .from('customers')
@@ -136,11 +139,18 @@ export async function getCustomer(id: string): Promise<CustomerDetail> {
     .eq('id', id)
     .single();
   if (error || !customer) throw new Error('Customer not found');
+
+  const [allEstimates, allJobs, allInvoices] = await Promise.all([
+    listEstimates(),
+    listJobs(),
+    listInvoices(),
+  ]);
+
   return {
     ...customer,
-    estimates: estimates.filter(e => e.customer_id === id),
-    jobs: jobs.filter(j => j.customer_id === id),
-    invoices: invoices.filter(i => i.customer_id === id),
+    estimates: allEstimates.filter(e => e.customer_id === id),
+    jobs: allJobs.filter(j => j.customer_id === id),
+    invoices: allInvoices.filter(i => i.customer_id === id),
   };
 }
 
@@ -488,6 +498,7 @@ export async function createInvoice(data: { customer_id: string; job_id?: string
       .from('invoice_line_items')
       .insert(lineItems.map(li => ({
         id: li.id,
+        business_id: businessId,
         invoice_id: invoiceId,
         description: li.description,
         quantity: li.quantity,
@@ -559,6 +570,7 @@ export async function recordPayment(id: string, data: { amount: number; payment_
     .from('payments')
     .insert({
       id: paymentId,
+      business_id: businessId,
       invoice_id: id,
       amount: data.amount,
       payment_method: data.payment_method,

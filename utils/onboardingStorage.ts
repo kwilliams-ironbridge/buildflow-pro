@@ -6,23 +6,45 @@ import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 
 // Scoped per project so different apps on the same Expo Go device don't share onboarding state
-const _PROJECT_SCOPE = Constants.expoConfig?.extra?.nativelyProjectId || Constants.expoConfig?.slug || "app";
+let _PROJECT_SCOPE = "app";
+try {
+  _PROJECT_SCOPE = Constants.expoConfig?.extra?.nativelyProjectId || Constants.expoConfig?.slug || "app";
+  console.log('[onboardingStorage] _PROJECT_SCOPE initialized:', _PROJECT_SCOPE);
+} catch (error) {
+  console.error('[onboardingStorage] Error accessing Constants.expoConfig:', error);
+}
+
 const ONBOARDING_KEY = `onboarding_complete_${_PROJECT_SCOPE}`;
 
 export async function isOnboardingComplete(): Promise<boolean> {
-  if (Platform.OS === "web") {
-    return localStorage.getItem(ONBOARDING_KEY) === "true";
+  try {
+    if (Platform.OS === "web") {
+      return localStorage.getItem(ONBOARDING_KEY) === "true";
+    }
+    console.log('[onboardingStorage] Attempting SecureStore.getItemAsync with key:', ONBOARDING_KEY);
+    const value = await SecureStore.getItemAsync(ONBOARDING_KEY);
+    console.log('[onboardingStorage] SecureStore.getItemAsync returned:', value);
+    return value === "true";
+  } catch (error) {
+    console.error('[onboardingStorage] Error in isOnboardingComplete:', error);
+    return false;
   }
-  const value = await SecureStore.getItemAsync(ONBOARDING_KEY);
-  return value === "true";
 }
 
 export async function completeOnboarding(): Promise<void> {
-  if (Platform.OS === "web") {
-    localStorage.setItem(ONBOARDING_KEY, "true");
-    return;
+  try {
+    if (Platform.OS === "web") {
+      localStorage.setItem(ONBOARDING_KEY, "true");
+      console.log('[onboardingStorage] Onboarding completed (web)');
+      return;
+    }
+    console.log('[onboardingStorage] Attempting SecureStore.setItemAsync with key:', ONBOARDING_KEY);
+    await SecureStore.setItemAsync(ONBOARDING_KEY, "true");
+    console.log('[onboardingStorage] Onboarding completed (iOS)');
+  } catch (error) {
+    console.error('[onboardingStorage] Error in completeOnboarding:', error);
+    throw error;
   }
-  await SecureStore.setItemAsync(ONBOARDING_KEY, "true");
 }
 
 export async function resetOnboarding(): Promise<void> {

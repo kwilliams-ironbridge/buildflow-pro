@@ -34,7 +34,8 @@ function FieldRow({ label, value, isLast, onEdit }: FieldRowProps) {
       <View
         style={{
           paddingHorizontal: 16,
-          paddingVertical: 14,
+          paddingVertical: 18,
+          minHeight: 48,
           borderBottomWidth: isLast ? 0 : 1,
           borderBottomColor: COLORS.divider,
           flexDirection: 'row',
@@ -213,8 +214,8 @@ export default function ProfileScreen() {
         <AnimatedPressable onPress={handleBack}>
           <View
             style={{
-              width: 36,
-              height: 36,
+              width: 44,
+              height: 44,
               borderRadius: 10,
               backgroundColor: COLORS.surfaceSecondary,
               alignItems: 'center',
@@ -407,12 +408,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 18,
+    minHeight: 48,
     gap: 14,
   },
   deleteIconWrap: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: 10,
     backgroundColor: '#FEE8E8',
     alignItems: 'center',
@@ -470,11 +472,13 @@ const styles = StyleSheet.create({
   },
   modalCancelBtn: {
     flex: 1,
-    paddingVertical: 13,
+    paddingVertical: 16,
+    minHeight: 44,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   modalCancelText: {
     fontSize: 15,
@@ -483,10 +487,12 @@ const styles = StyleSheet.create({
   },
   modalSaveBtn: {
     flex: 1,
-    paddingVertical: 13,
+    paddingVertical: 16,
+    minHeight: 44,
     borderRadius: 10,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   modalSaveText: {
     fontSize: 15,

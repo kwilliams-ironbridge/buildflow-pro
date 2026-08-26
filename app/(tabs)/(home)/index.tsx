@@ -32,6 +32,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { SkeletonList } from '@/components/SkeletonLoader';
 import { getDashboard, DashboardData, Job, Estimate, Invoice } from '@/utils/api';
+import { isOnboardingComplete } from '@/utils/onboardingStorage';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -294,7 +295,13 @@ export default function DashboardScreen() {
   const headerOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    loadData();
+    isOnboardingComplete().then(complete => {
+      if (complete) {
+        loadData();
+      }
+    }).catch(() => {
+      setLoading(false);
+    });
   }, []);
 
   useEffect(() => {

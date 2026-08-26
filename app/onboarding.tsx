@@ -61,17 +61,32 @@ export default function OnboardingScreen() {
   };
 
   const handleContinue = async () => {
-    if (!selectedOption) return;
+    console.log('[Onboarding] handleContinue called', { currentStep, selectedOption, isAnimating: isAnimating.current });
+    if (!selectedOption) {
+      console.log('[Onboarding] No selectedOption, returning early');
+      return;
+    }
 
     if (isLastStep) {
+      console.log('[Onboarding] Last step, completing onboarding');
       await completeOnboarding();
       router.replace("/paywall");
     } else {
-      if (isAnimating.current) return;
+      console.log('[Onboarding] Not last step, proceeding to next', { isAnimating: isAnimating.current });
+      if (isAnimating.current) {
+        console.log('[Onboarding] Animation in progress, returning');
+        return;
+      }
       isAnimating.current = true;
+      console.log('[Onboarding] Set isAnimating to true, starting fade out');
       opacity.value = withTiming(0, { duration: 150 });
       setTimeout(() => {
-        setCurrentStep((prev) => prev + 1);
+        console.log('[Onboarding] Timeout callback: about to call setCurrentStep', { currentStep, nextStep: currentStep + 1 });
+        setCurrentStep((prev) => {
+          console.log('[Onboarding] setCurrentStep callback, prev:', prev, 'new:', prev + 1);
+          return prev + 1;
+        });
+        console.log('[Onboarding] setCurrentStep called, starting fade in');
         opacity.value = withTiming(1, { duration: 200 });
         isAnimating.current = false;
       }, 150);

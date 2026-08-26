@@ -32,7 +32,8 @@ function ToggleRow({ label, subtitle, value, onToggle, isLast }: ToggleRowProps)
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: 16,
-        paddingVertical: 14,
+        paddingVertical: 18,
+        minHeight: 48,
         borderBottomWidth: isLast ? 0 : 1,
         borderBottomColor: COLORS.divider,
         gap: 12,
@@ -71,7 +72,8 @@ function ChevronRow({ label, value, onPress, isLast }: ChevronRowProps) {
           flexDirection: 'row',
           alignItems: 'center',
           paddingHorizontal: 16,
-          paddingVertical: 14,
+          paddingVertical: 18,
+          minHeight: 48,
           borderBottomWidth: isLast ? 0 : 1,
           borderBottomColor: COLORS.divider,
         }}
@@ -159,8 +161,8 @@ export default function NotificationsScreen() {
         <AnimatedPressable onPress={handleBack}>
           <View
             style={{
-              width: 36,
-              height: 36,
+              width: 44,
+              height: 44,
               borderRadius: 10,
               backgroundColor: COLORS.surfaceSecondary,
               alignItems: 'center',

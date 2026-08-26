@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { Stack, usePathname } from 'expo-router';
 import FloatingTabBar from '@/components/FloatingTabBar';
 import { COLORS } from '@/constants/Colors';
-import { useSubscriptionGuard } from "@/hooks/useSubscriptionGuard";
 
 const TABS = [
   { name: '(home)', route: '/(tabs)/(home)' as const, icon: 'home' as const, label: 'Home' },
@@ -13,7 +12,6 @@ const TABS = [
 ];
 
 export default function TabLayout() {
-  useSubscriptionGuard();
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>

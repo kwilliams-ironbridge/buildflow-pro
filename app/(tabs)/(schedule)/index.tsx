@@ -15,6 +15,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { SkeletonList } from '@/components/SkeletonLoader';
 import { listJobs, Job } from '@/utils/api';
+import { isOnboardingComplete } from '@/utils/onboardingStorage';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -120,7 +121,13 @@ export default function ScheduleScreen() {
   const weekDays = getWeekDays(today);
 
   useEffect(() => {
-    loadJobs();
+    isOnboardingComplete().then(complete => {
+      if (complete) {
+        loadJobs();
+      }
+    }).catch(() => {
+      setLoading(false);
+    });
   }, []);
 
   const loadJobs = async () => {

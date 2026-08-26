@@ -15,6 +15,7 @@ import { CustomerAvatar } from '@/components/CustomerAvatar';
 import { EmptyState } from '@/components/EmptyState';
 import { SkeletonList } from '@/components/SkeletonLoader';
 import { listCustomers, Customer } from '@/utils/api';
+import { isOnboardingComplete } from '@/utils/onboardingStorage';
 
 function AnimatedListItem({ index, children }: { index: number; children: React.ReactNode }) {
   const opacity = useRef(new Animated.Value(0)).current;
@@ -82,7 +83,13 @@ export default function CustomersScreen() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    loadCustomers();
+    isOnboardingComplete().then(complete => {
+      if (complete) {
+        loadCustomers();
+      }
+    }).catch(() => {
+      setLoading(false);
+    });
   }, []);
 
   const loadCustomers = async () => {

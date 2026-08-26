@@ -91,6 +91,9 @@ const getLogServerUrl = (): string | null => {
 // Track if we've logged fetch errors to avoid spam
 let fetchErrorLogged = false;
 
+// Store reference to original console methods for safe logging in error handlers
+let originalConsoleErrorRef: any = null;
+
 // Flush the log queue to server
 const flushLogs = async () => {
   if (logQueue.length === 0) return;
@@ -115,9 +118,9 @@ const flushLogs = async () => {
         // Log fetch errors only once to avoid spam
         if (!fetchErrorLogged) {
           fetchErrorLogged = true;
-          // Use a different method to avoid recursion - write directly without going through our intercept
-          if (typeof window !== 'undefined' && window.console) {
-            (window.console as any).__proto__.log.call(console, '[Newly] Fetch error (will not repeat):', e.message || e);
+          // Use original console.error to avoid recursion (safe because this is in a .catch handler)
+          if (originalConsoleErrorRef) {
+            originalConsoleErrorRef('[Newly] Fetch error (will not repeat):', e.message || e);
           }
         }
       });
@@ -297,6 +300,9 @@ export const setupErrorLogging = () => {
   const originalConsoleLog = console.log;
   const originalConsoleWarn = console.warn;
   const originalConsoleError = console.error;
+
+  // Store reference for safe logging in async handlers
+  originalConsoleErrorRef = originalConsoleError;
 
   // Log initialization info using original console (not intercepted)
   const logServerUrl = getLogServerUrl();
