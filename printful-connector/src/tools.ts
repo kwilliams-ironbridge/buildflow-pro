@@ -397,6 +397,44 @@ export function registerPrintfulTools(server: McpServer, pf: Printful) {
   );
 
   server.registerTool(
+    "printful_update_order",
+    {
+      title: "Update order address or shipping",
+      description:
+        "Edit the recipient address, shipping method, or external id on an order that has not started production " +
+        "(draft, pending, or on hold). Only the fields you pass are changed. " +
+        "Use it to fix a split or misspelled address before the label prints.",
+      inputSchema: {
+        id: z.union([z.number().int(), z.string()]).describe("Order id or @external_id, e.g. @1008"),
+        recipient: z
+          .object({
+            name: z.string().optional(),
+            address1: z.string().optional(),
+            address2: z.string().optional().describe("Pass an empty string to clear line 2"),
+            city: z.string().optional(),
+            state_code: z.string().optional(),
+            country_code: z.string().length(2).optional(),
+            zip: z.string().optional(),
+            phone: z.string().optional(),
+            email: z.string().optional(),
+          })
+          .optional(),
+        shipping: z.string().optional().describe("Shipping method id, e.g. STANDARD"),
+        external_id: z.string().optional(),
+      },
+      annotations: WRITE,
+    },
+    guard(async ({ id, recipient, shipping, external_id }) => {
+      const current = await pf.get<any>(`/orders/${id}`);
+      const body: Record<string, unknown> = {};
+      if (recipient) body.recipient = { ...current.recipient, ...recipient };
+      if (shipping) body.shipping = shipping;
+      if (external_id) body.external_id = external_id;
+      return pf.put(`/orders/${current.id}`, body);
+    }),
+  );
+
+  server.registerTool(
     "printful_confirm_order",
     {
       title: "Confirm order (charges money)",

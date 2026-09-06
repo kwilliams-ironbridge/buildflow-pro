@@ -5,7 +5,7 @@ Works as a claude.ai custom connector, in Claude Code, and in Jarvis or any MCP 
 
 Cost to run: $0. Cloudflare Workers free tier covers this many times over.
 
-## Tools (23)
+## Tools (24)
 
 | Area | Tools |
 | --- | --- |
@@ -13,7 +13,7 @@ Cost to run: $0. Cloudflare Workers free tier covers this many times over.
 | Catalog | `printful_search_catalog`, `printful_get_catalog_product`, `printful_get_catalog_variant`, `printful_list_categories`, `printful_get_print_files` |
 | Mockups | `printful_create_mockup_task`, `printful_get_mockup_task` |
 | Files | `printful_list_files`, `printful_add_file` |
-| Orders | `printful_list_orders`, `printful_get_order`, `printful_estimate_order_costs`, `printful_calculate_shipping`, `printful_create_order`, `printful_confirm_order`, `printful_cancel_order` |
+| Orders | `printful_list_orders`, `printful_get_order`, `printful_update_order`, `printful_estimate_order_costs`, `printful_calculate_shipping`, `printful_create_order`, `printful_confirm_order`, `printful_cancel_order` |
 | Reference | `printful_list_countries` |
 
 Money safety: `printful_create_order` makes a **draft** unless `confirm: true`. Only `printful_confirm_order` and `confirm: true` charge the Printful account. Delete and cancel tools require a `confirm: true` latch.
