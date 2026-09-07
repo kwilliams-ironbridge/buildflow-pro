@@ -27,6 +27,19 @@ function guard<A>(fn: (args: A) => Promise<unknown>) {
   };
 }
 
+/**
+ * /store/products only works for Manual Order / API stores. Platform-linked stores
+ * (Shopify, Etsy, ...) answer 400 there but serve the same data from /sync/products.
+ */
+async function storeOrSync<T>(pf: Printful, suffix: string, query?: Parameters<Printful["get"]>[1]): Promise<T> {
+  try {
+    return await pf.get<T>(`/store/products${suffix}`, query);
+  } catch (e) {
+    if (e instanceof PrintfulError && e.status === 400) return pf.get<T>(`/sync/products${suffix}`, query);
+    throw e;
+  }
+}
+
 const READ = { readOnlyHint: true, destructiveHint: false, openWorldHint: true };
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: true };
 const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, openWorldHint: true };
@@ -80,11 +93,13 @@ export function registerPrintfulTools(server: McpServer, pf: Printful) {
     "printful_list_store_products",
     {
       title: "List store products",
-      description: "List sync products already in the Printful store (your listed merch). Supports search and paging.",
+      description:
+        "List sync products already in the Printful store (your listed merch). Supports search and paging. " +
+        "Works for Manual/API stores and platform-linked stores (Shopify, Etsy).",
       inputSchema: { search: z.string().optional().describe("Filter by product name"), ...paging },
       annotations: READ,
     },
-    guard(async ({ search, offset, limit }) => pf.get("/store/products", { search, offset, limit })),
+    guard(async ({ search, offset, limit }) => storeOrSync(pf, "", { search, offset, limit })),
   );
 
   server.registerTool(
@@ -95,7 +110,7 @@ export function registerPrintfulTools(server: McpServer, pf: Printful) {
       inputSchema: { id: z.number().int().describe("Sync product id") },
       annotations: READ,
     },
-    guard(async ({ id }) => pf.get(`/store/products/${id}`)),
+    guard(async ({ id }) => storeOrSync(pf, `/${id}`)),
   );
 
   server.registerTool(
@@ -105,7 +120,8 @@ export function registerPrintfulTools(server: McpServer, pf: Printful) {
       description:
         "Create a new sync product (listing) in the Printful store from catalog variants plus design file URLs. " +
         "Use printful_search_catalog and printful_get_catalog_product first to pick variant ids. " +
-        "Design files must be publicly reachable URLs (PNG recommended, 300 DPI).",
+        "Design files must be publicly reachable URLs (PNG recommended, 300 DPI). " +
+        "Manual/API stores only. For a Shopify-linked store, create the listing in Shopify via the Printful app instead.",
       inputSchema: {
         name: z.string().describe("Product title"),
         thumbnail: z.string().url().optional().describe("Thumbnail image URL"),
@@ -141,7 +157,7 @@ export function registerPrintfulTools(server: McpServer, pf: Printful) {
     "printful_update_store_product",
     {
       title: "Update store product",
-      description: "Rename a sync product, change its thumbnail, or replace its variants.",
+      description: "Rename a sync product, change its thumbnail, or replace its variants. Manual/API stores only.",
       inputSchema: {
         id: z.number().int().describe("Sync product id"),
         name: z.string().optional(),
@@ -171,7 +187,7 @@ export function registerPrintfulTools(server: McpServer, pf: Printful) {
     "printful_delete_store_product",
     {
       title: "Delete store product",
-      description: "Permanently delete a sync product and all its variants from the Printful store.",
+      description: "Permanently delete a sync product and all its variants from the Printful store. Manual/API stores only.",
       inputSchema: { id: z.number().int(), confirm: z.literal(true).describe("Must be true. Safety latch.") },
       annotations: DESTRUCTIVE,
     },
@@ -298,17 +314,6 @@ export function registerPrintfulTools(server: McpServer, pf: Printful) {
   );
 
   // ---------- Files ----------
-  server.registerTool(
-    "printful_list_files",
-    {
-      title: "List uploaded files",
-      description: "List design files already in the Printful file library.",
-      inputSchema: { ...paging },
-      annotations: READ,
-    },
-    guard(async ({ offset, limit }) => pf.get("/files", { offset, limit })),
-  );
-
   server.registerTool(
     "printful_add_file",
     {

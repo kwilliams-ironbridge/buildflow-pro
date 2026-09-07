@@ -5,16 +5,18 @@ Works as a claude.ai custom connector, in Claude Code, and in Jarvis or any MCP 
 
 Cost to run: $0. Cloudflare Workers free tier covers this many times over.
 
-## Tools (24)
+## Tools (23)
 
 | Area | Tools |
 | --- | --- |
 | Store | `printful_get_store`, `printful_list_store_products`, `printful_get_store_product`, `printful_create_store_product`, `printful_update_store_product`, `printful_delete_store_product` |
 | Catalog | `printful_search_catalog`, `printful_get_catalog_product`, `printful_get_catalog_variant`, `printful_list_categories`, `printful_get_print_files` |
 | Mockups | `printful_create_mockup_task`, `printful_get_mockup_task` |
-| Files | `printful_list_files`, `printful_add_file` |
+| Files | `printful_add_file` |
 | Orders | `printful_list_orders`, `printful_get_order`, `printful_update_order`, `printful_estimate_order_costs`, `printful_calculate_shipping`, `printful_create_order`, `printful_confirm_order`, `printful_cancel_order` |
 | Reference | `printful_list_countries` |
+
+Store type note: `printful_list_store_products` and `printful_get_store_product` work for both Manual/API stores and platform-linked stores (Shopify, Etsy). Create, update, and delete store product tools are Manual/API only. For a Shopify-linked store, manage listings in Shopify through the Printful app.
 
 Money safety: `printful_create_order` makes a **draft** unless `confirm: true`. Only `printful_confirm_order` and `confirm: true` charge the Printful account. Delete and cancel tools require a `confirm: true` latch.
 
