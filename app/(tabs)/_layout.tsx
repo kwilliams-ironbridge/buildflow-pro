@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Stack, usePathname } from 'expo-router';
 import FloatingTabBar from '@/components/FloatingTabBar';
 import { COLORS } from '@/constants/Colors';
+import { StartOnHome } from '@/components/StartOnHome';
 
 const TABS = [
   { name: '(home)', route: '/(tabs)/(home)' as const, icon: 'home' as const, label: 'Home' },
@@ -22,6 +23,7 @@ export default function TabLayout() {
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>
+      <StartOnHome />
       <Stack
         screenOptions={{
           headerShown: false,
