@@ -21,6 +21,8 @@ function run(label, cmd, args) {
   return { code: r.status, out: (r.stdout || "") + (r.stderr || "") };
 }
 
+console.log("BuildFlow preflight  ·  node " + process.version);
+
 let failed = false;
 
 // 1 -------------------------------------------------------------------------
@@ -48,12 +50,29 @@ const tests = run("Data layer tests", "node", [
   "--import", "./tests/register-loader.mjs",
   "--test", ...testFiles,
 ]);
-if (tests.code !== 0) {
+// Read the TAP summary rather than counting lines, and treat "no tests ran"
+// as a failure. A gate that reports success on zero tests is worse than no
+// gate at all: it looks green while checking nothing.
+const passed = Number((tests.out.match(/^# pass (\d+)/m) || [])[1] ?? 0);
+const failedCount = Number((tests.out.match(/^# fail (\d+)/m) || [])[1] ?? 0);
+
+if (tests.code !== 0 || failedCount > 0) {
   console.error(tests.out);
   console.error("FAIL: the data layer does not store what it is given.");
   failed = true;
+} else if (testFiles.length === 0) {
+  console.error("FAIL: no test files found in tests/. Expected tests/*.test.mjs");
+  failed = true;
+} else if (passed === 0) {
+  console.error(tests.out);
+  console.error(
+    "FAIL: zero tests ran, so nothing was actually checked.\n" +
+    "      node " + process.version + " — the suite needs Node 22.18 or newer,\n" +
+    "      which is what reads the .ts data layer without a build step.\n" +
+    "      Files found: " + testFiles.join(", ")
+  );
+  failed = true;
 } else {
-  const passed = (tests.out.match(/^ *ok /gm) || []).length;
   console.log("ok  " + passed + " test(s) passed");
 }
 

@@ -1,5 +1,8 @@
 // Global error logging for runtime errors
-// Captures console.log/warn/error and sends to Newly server for AI debugging
+// Captures console.log/warn/error and posts them to a local development log
+// server. DEVELOPMENT ONLY: setupErrorLogging() returns immediately when
+// __DEV__ is false, and the auto-init at the bottom of this file is wrapped
+// in the same check, so a release build never sends anything anywhere.
 
 import { Platform } from "react-native";
 import Constants from "expo-constants";
@@ -120,7 +123,7 @@ const flushLogs = async () => {
           fetchErrorLogged = true;
           // Use original console.error to avoid recursion (safe because this is in a .catch handler)
           if (originalConsoleErrorRef) {
-            originalConsoleErrorRef('[Newly] Fetch error (will not repeat):', e.message || e);
+            originalConsoleErrorRef('[BuildFlow] Fetch error (will not repeat):', e.message || e);
           }
         }
       });
@@ -306,9 +309,9 @@ export const setupErrorLogging = () => {
 
   // Log initialization info using original console (not intercepted)
   const logServerUrl = getLogServerUrl();
-  originalConsoleLog('[Newly] Setting up error logging...');
-  originalConsoleLog('[Newly] Log server URL:', logServerUrl || 'NOT AVAILABLE');
-  originalConsoleLog('[Newly] Platform:', Platform.OS);
+  originalConsoleLog('[BuildFlow] Setting up error logging...');
+  originalConsoleLog('[BuildFlow] Log server URL:', logServerUrl || 'NOT AVAILABLE');
+  originalConsoleLog('[BuildFlow] Platform:', Platform.OS);
 
   // Override console.log to capture and send to server
   console.log = (...args: any[]) => {

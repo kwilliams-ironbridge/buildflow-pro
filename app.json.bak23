@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "BuildFlow",
+    "slug": "buildflow",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/Professional brand logo for BuildFlow app, white B letter with elegant curved flow arrow, sophisticated gradient background with blue and warm tones, modern corporate design, polished and refined, 1024x1024.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/images/Professional brand logo for BuildFlow app, white B letter with elegant curved flow arrow, sophisticated gradient background with blue and warm tones, modern corporate design, polished and refined, 1024x1024.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1E4D7B"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.buildflowapp.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "BuildFlow needs access to your camera to take before/after photos for jobs.",
+        "NSPhotoLibraryUsageDescription": "BuildFlow needs access to your photo library to attach before/after photos to jobs."
+      },
+      "buildNumber": "22"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/Professional brand logo for BuildFlow app, white B letter with elegant curved flow arrow, sophisticated gradient background with blue and warm tones, modern corporate design, polished and refined, 1024x1024.png",
+        "backgroundColor": "#1E4D7B"
+      },
+      "package": "com.buildflow.app",
+      "permissions": [
+        "READ_MEDIA_IMAGES"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/images/newly.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-router",
+      "expo-web-browser",
+      "expo-secure-store"
+    ],
+    "scheme": "buildflow",
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "revenueCatApiKeyIos": "appl_HpyKHWkOKSCKaoeDKTJipdwqtCq",
+      "revenueCatEntitlementId": "pro",
+      "eas": {
+        "projectId": "eca23dd1-352a-4927-8ec0-9183de291865"
+      }
+    }
+  }
+}

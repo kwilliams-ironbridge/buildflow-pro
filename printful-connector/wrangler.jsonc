@@ -7,7 +7,7 @@
   "observability": { "enabled": true },
   "vars": {
     // Optional. Set when your Printful token covers more than one store.
-    "PRINTFUL_STORE_ID": ""
+    "PRINTFUL_STORE_ID": "18559365"
   }
   // Secrets (never put these in this file):
   //   npx wrangler secret put PRINTFUL_TOKEN

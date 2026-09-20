@@ -15,5 +15,13 @@
   },
   "cli": {
     "appVersionSource": "local"
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6791219682",
+        "appleTeamId": "H6G823R7BK"
+      }
+    }
   }
 }

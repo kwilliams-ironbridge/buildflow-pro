@@ -1,5 +1,6 @@
 # BuildFlow
 
-This app was built using [Newly.app](https://newly.app) - a platform for creating mobile apps.
+BuildFlow. Jobs, estimates, invoices and payments for people who work for themselves.
+Everything is stored on the device. There is no account and no server.
 
 Made with 💙 for creativity.

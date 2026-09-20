@@ -3,8 +3,33 @@ import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
+// LAUNCH-CRASH FIX (build 22).
+// These were read with a non-null assertion and handed straight to
+// createClient at MODULE SCOPE. .env is gitignored and eas.json carries no
+// env block, so on an EAS production build both are undefined and
+// createClient throws "supabaseUrl is required." during import. utils/api.ts
+// imports this file and the home tab imports utils/api, so the throw happened
+// on launch and killed the process before anything could report it.
+//
+// Now: never throw at import. Fall back to a syntactically valid placeholder
+// so the module loads, and export a flag so callers can degrade instead of
+// blowing up. Supabase calls made against the placeholder fail as normal
+// network errors, which is recoverable; an import-time throw is not.
+const ENV_SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const ENV_SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+
+export const isSupabaseConfigured =
+  typeof ENV_SUPABASE_URL === 'string' &&
+  ENV_SUPABASE_URL.length > 0 &&
+  typeof ENV_SUPABASE_ANON_KEY === 'string' &&
+  ENV_SUPABASE_ANON_KEY.length > 0;
+
+const supabaseUrl = isSupabaseConfigured
+  ? (ENV_SUPABASE_URL as string)
+  : 'https://placeholder.supabase.co';
+const supabaseAnonKey = isSupabaseConfigured
+  ? (ENV_SUPABASE_ANON_KEY as string)
+  : 'placeholder-anon-key';
 
 // Custom storage adapter for Expo — uses expo-secure-store instead of AsyncStorage.
 // AsyncStorage requires a native module that's unavailable in standard Expo Go,

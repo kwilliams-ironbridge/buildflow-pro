@@ -1,4 +1,5 @@
-// Initialize Newly console log capture before anything else
+// Development-only console capture. It no-ops in release builds;
+// see utils/errorLogger.ts.
 import './utils/errorLogger';
 
 // Polyfills (must load before any libraries that might require AsyncStorage)

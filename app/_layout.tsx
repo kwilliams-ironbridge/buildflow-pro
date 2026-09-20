@@ -17,14 +17,13 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { SubscriptionProvider, useSubscription } from "@/contexts/SubscriptionContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ProductionErrorBoundary } from "@/components/ProductionErrorBoundary";
 import { SUBSCRIPTION_FREE_ROUTES } from "@/hooks/useSubscriptionGuard";
 // Note: Error logging is auto-initialized via index.ts import
 
 // Only wrap with ErrorBoundary in dev — production apps should not include it
 import { isOnboardingComplete } from "@/utils/onboardingStorage";
-const DevErrorBoundary = __DEV__
-  ? ErrorBoundary
-  : ({ children }: { children: React.ReactNode }) => <>{children}</>;
+const DevErrorBoundary = __DEV__ ? ErrorBoundary : ProductionErrorBoundary;
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -95,7 +94,7 @@ export default function RootLayout() {
       !networkState.isConnected &&
       networkState.isInternetReachable === false
     ) {
-      Alert.alert(
+      console.log(
         "🔌 You are offline",
         "You can keep using the app! Your changes will be saved locally and synced when you are back online."
       );
