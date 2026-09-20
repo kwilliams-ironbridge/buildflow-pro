@@ -46,6 +46,19 @@ export function displayName(p: ProfileData): string {
   return p.businessName.trim() || p.fullName.trim() || "Set up your profile";
 }
 
+/**
+ * Just the first name, for the Home greeting. Falls back to the business
+ * name, then to a neutral word. Never a sample name: the greeting used to
+ * be the literal string "Alex", so a real user was greeted by a stranger.
+ */
+export function greetingName(p: ProfileData): string {
+  const first = p.fullName.trim().split(/\s+/)[0];
+  if (first) return first;
+  const biz = p.businessName.trim();
+  if (biz) return biz;
+  return "there";
+}
+
 export async function getProfile(): Promise<ProfileData> {
   try {
     let raw: string | null = null;

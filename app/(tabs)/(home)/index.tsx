@@ -9,7 +9,7 @@ import {
   Pressable,
   Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   TrendingUp,
@@ -33,6 +33,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { SkeletonList } from '@/components/SkeletonLoader';
 import { getDashboard, DashboardData, Job, Estimate, Invoice } from '@/utils/api';
 import { isOnboardingComplete } from '@/utils/onboardingStorage';
+import { getProfile, greetingName, EMPTY_PROFILE, type ProfileData } from '@/utils/profileStorage';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -337,6 +338,20 @@ export default function DashboardScreen() {
 
   const rotateInterpolate = fabRotate.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '45deg'] });
 
+  // The greeting was hardcoded to "Alex", so every real user was greeted by
+  // the sample contractor. Read the saved profile instead.
+  const [profile, setProfile] = useState<ProfileData>(EMPTY_PROFILE);
+
+  // useFocusEffect, not useEffect: the user edits their profile on another
+  // screen and comes straight back here, so this must re-read on every focus.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      getProfile().then((p) => { if (alive) setProfile(p); }).catch(() => {});
+      return () => { alive = false; };
+    }, [])
+  );
+
   const greeting = getGreeting();
   const greetingIcon = getGreetingIcon();
   const revenueDisplay = data ? formatCurrency(data.revenue_this_month) : '$0';
@@ -360,7 +375,7 @@ export default function DashboardScreen() {
             </Text>
           </View>
           <Text style={{ fontSize: 30, fontWeight: '700', color: COLORS.text, letterSpacing: -0.5 }}>
-            Alex
+            {greetingName(profile)}
           </Text>
         </Animated.View>
 
