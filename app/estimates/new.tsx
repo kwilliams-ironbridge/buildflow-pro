@@ -345,6 +345,27 @@ export default function NewEstimateScreen() {
             data={customers}
             keyExtractor={item => item.id}
             contentContainerStyle={{ padding: 16 }}
+            // A brand new user opening this picker used to see a blank sheet
+            // with no explanation and no way out but the X. Both the header row
+            // and the empty state now lead straight to creating a customer.
+            ListHeaderComponent={
+              <AnimatedPressable onPress={() => {
+                setShowCustomerPicker(false);
+                router.push('/customers/new');
+              }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: COLORS.surface, borderRadius: 12, marginBottom: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.primary }}>
+                  <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primaryMuted }}>
+                    <Text style={{ fontSize: 20, color: COLORS.primary, lineHeight: 22 }}>+</Text>
+                  </View>
+                  <Text style={{ fontSize: 15, fontWeight: '600', color: COLORS.primary }}>New customer</Text>
+                </View>
+              </AnimatedPressable>
+            }
+            ListEmptyComponent={
+              <Text style={{ fontSize: 14, color: COLORS.textSecondary, textAlign: 'center', paddingTop: 8, lineHeight: 20 }}>
+                No customers yet. Tap New customer above to add the first one.
+              </Text>
+            }
             renderItem={({ item }) => (
               <AnimatedPressable onPress={() => {
                 console.log(`[NewEstimate] Customer selected: ${item.id}`);

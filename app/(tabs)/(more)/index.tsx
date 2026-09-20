@@ -22,6 +22,7 @@ import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { CustomerAvatar } from '@/components/CustomerAvatar';
 import { useSubscription } from '@/contexts/SubscriptionContext';
 import { getProfile, displayName, type ProfileData, EMPTY_PROFILE } from '@/utils/profileStorage';
+import { appVersionLabel } from '@/utils/appVersion';
 
 interface MenuRowProps {
   icon: React.ReactNode;
@@ -323,10 +324,10 @@ export default function MoreScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 15, fontWeight: '600', color: '#D93025', marginBottom: 2 }}>
-                    Delete Account
+                    Erase All Data
                   </Text>
                   <Text style={{ fontSize: 12, color: COLORS.textSecondary }}>
-                    Permanently remove your account and all data
+                    Permanently delete every customer, job, estimate and invoice on this device
                   </Text>
                 </View>
                 <ChevronRight size={16} color={COLORS.textTertiary} />
@@ -337,7 +338,7 @@ export default function MoreScreen() {
 
         {/* Version */}
         <Text style={{ textAlign: 'center', fontSize: 13, color: COLORS.textTertiary, marginTop: 8 }}>
-          BuildFlow v1.0.0
+          {appVersionLabel()}
         </Text>
       </ScrollView>
     </View>

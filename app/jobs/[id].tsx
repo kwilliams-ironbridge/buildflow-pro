@@ -249,9 +249,17 @@ export default function JobDetailScreen() {
                 <Text style={{ fontSize: 14, color: COLORS.textSecondary, flex: 1 }}>{job.customer.address}</Text>
               </View>
             )}
+            {/* "Scheduled" and "Created" are both named. A lone date on a job
+                screen is ambiguous, and the two are rarely the same day. */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Calendar size={14} color={COLORS.textTertiary} />
-              <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>{dateDisplay}</Text>
+              <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>Scheduled {dateDisplay}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Calendar size={14} color={COLORS.textTertiary} />
+              <Text style={{ fontSize: 14, color: COLORS.textTertiary }}>
+                Created {formatDate(job.created_at)}
+              </Text>
             </View>
             {timeDisplay ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

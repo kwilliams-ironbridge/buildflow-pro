@@ -230,6 +230,15 @@ export default function InvoiceDetailScreen() {
             </View>
           </View>
 
+          {/* Created date. An invoice with no record of when it was written is
+              hard to argue about with a customer three months later. */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
+            <Calendar size={14} color={COLORS.textTertiary} />
+            <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>
+              Created {formatDate(invoice.created_at)}
+            </Text>
+          </View>
+
           {/* Due date */}
           {invoice.due_date && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>

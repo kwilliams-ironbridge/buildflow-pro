@@ -80,9 +80,17 @@ export default function InvoicesListScreen() {
                     <Text style={{ fontSize: 15, fontWeight: '600', color: COLORS.text, marginBottom: 2 }} numberOfLines={1}>
                       {item.customer?.name}
                     </Text>
-                    <Text style={{ fontSize: 13, color: isOverdue ? COLORS.danger : COLORS.textSecondary }}>
-                      #{invoiceNum} · {dueDateDisplay}
+                    {/* The second line used to read "#1A2B · Oct 20" with no
+                        label, so a bare date could be read as either the day it
+                        was written or the day it is owed. Both are now named. */}
+                    <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>
+                      #{invoiceNum} · Created {formatDate(item.created_at)}
                     </Text>
+                    {item.due_date && (
+                      <Text style={{ fontSize: 13, marginTop: 1, color: isOverdue ? COLORS.danger : COLORS.textSecondary, fontWeight: isOverdue ? '600' : '400' }}>
+                        {isOverdue ? 'Overdue, was due ' : 'Due '}{dueDateDisplay}
+                      </Text>
+                    )}
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 6 }}>
                     <Text style={{ fontSize: 15, fontWeight: '700', color: isOverdue ? COLORS.danger : COLORS.text, fontVariant: ['tabular-nums'] }}>{balanceDisplay}</Text>

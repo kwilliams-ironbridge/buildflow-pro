@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, ChevronRight, Star } from 'lucide-react-native';
 import { COLORS } from '@/constants/Colors';
+import { appVersionLabel } from '@/utils/appVersion';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 
 interface ActionRowProps {
@@ -145,7 +146,7 @@ export default function HelpScreen() {
     }
   }
 
-  const appVersionText = 'BuildFlow v1.0.0';
+  const appVersionText = appVersionLabel();
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>
