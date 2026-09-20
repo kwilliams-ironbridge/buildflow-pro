@@ -19,7 +19,7 @@ import { COLORS } from '@/constants/Colors';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { deleteAllData } from '@/utils/api';
 import { clearAllUserData } from '@/utils/onboardingStorage';
-import { getProfile, saveProfile, ProfileData } from '@/utils/profileStorage';
+import { getProfile, saveProfile, ProfileData, EMPTY_PROFILE } from '@/utils/profileStorage';
 
 interface FieldRowProps {
   label: string;
@@ -72,13 +72,10 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
 
   // Profile state — loaded from storage on mount
-  const [profile, setProfile] = useState<ProfileData>({
-    fullName: 'Alex Johnson',
-    businessName: 'Johnson Contracting',
-    role: 'General Contractor',
-    email: 'alex@johnsoncontracting.com',
-    phone: '(555) 012-3456',
-  });
+  // Start EMPTY, not with sample data. Seeding this with a fake contractor
+  // meant the sample name flashed on every mount and stuck whenever the
+  // storage read failed.
+  const [profile, setProfile] = useState<ProfileData>(EMPTY_PROFILE);
 
   // Edit modal state
   const [editingField, setEditingField] = useState<keyof ProfileData | null>(null);
@@ -311,7 +308,7 @@ export default function ProfileScreen() {
                 <View style={styles.deleteIconWrap}>
                   {deleting
                     ? <ActivityIndicator size="small" color="#D93025" />
-                    : <Trash2 size={18} color={COLORS.error ?? '#D93025'} />
+                    : <Trash2 size={18} color={COLORS.danger} />
                   }
                 </View>
                 <View style={{ flex: 1 }}>
@@ -423,7 +420,7 @@ const styles = StyleSheet.create({
   deleteLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.error ?? '#D93025',
+    color: COLORS.danger,
     marginBottom: 2,
   },
   deleteSubLabel: {

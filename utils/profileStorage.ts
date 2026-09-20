@@ -16,13 +16,35 @@ export interface ProfileData {
   phone: string;
 }
 
-export const DEFAULT_PROFILE: ProfileData = {
+// An unfilled profile is EMPTY, not a fake contractor. Never merge sample
+// data underneath a real user's profile: a blank field means "not filled in
+// yet", and the UI should say so rather than inventing a name.
+export const EMPTY_PROFILE: ProfileData = {
+  fullName: "",
+  businessName: "",
+  role: "",
+  email: "",
+  phone: "",
+};
+
+/** Sample data for previews and screenshots ONLY. Never a fallback. */
+export const SAMPLE_PROFILE: ProfileData = {
   fullName: "Alex Johnson",
   businessName: "Johnson Contracting",
   role: "General Contractor",
   email: "alex@johnsoncontracting.com",
   phone: "(555) 012-3456",
 };
+
+/** True once the user has given us anything at all to show. */
+export function hasProfile(p: ProfileData): boolean {
+  return Boolean(p.fullName.trim() || p.businessName.trim());
+}
+
+/** What to show wherever the user's name appears. Never a fake name. */
+export function displayName(p: ProfileData): string {
+  return p.businessName.trim() || p.fullName.trim() || "Set up your profile";
+}
 
 export async function getProfile(): Promise<ProfileData> {
   try {
@@ -32,10 +54,13 @@ export async function getProfile(): Promise<ProfileData> {
     } else {
       raw = await SecureStore.getItemAsync(PROFILE_KEY);
     }
-    if (!raw) return { ...DEFAULT_PROFILE };
-    return { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
+    if (!raw) return { ...EMPTY_PROFILE };
+    const saved = JSON.parse(raw) as Partial<ProfileData>;
+    // EMPTY_PROFILE underneath guarantees every key exists as a string,
+    // so callers never hit undefined. It does NOT reintroduce sample data.
+    return { ...EMPTY_PROFILE, ...saved };
   } catch {
-    return { ...DEFAULT_PROFILE };
+    return { ...EMPTY_PROFILE };
   }
 }
 

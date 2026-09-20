@@ -2,6 +2,13 @@ import React from 'react';
 import { NativeTabs, Icon, Label } from 'expo-router/unstable-native-tabs';
 import { useSubscriptionGuard } from '@/hooks/useSubscriptionGuard';
 
+// Land on Home, not whichever group sorts first. Without this, the tab
+// navigator's initial route is decided by route order rather than intent,
+// which is how a cold launch ended up on Customers.
+export const unstable_settings = {
+  initialRouteName: '(home)',
+};
+
 export default function TabLayout() {
   useSubscriptionGuard();
 

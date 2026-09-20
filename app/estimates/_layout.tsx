@@ -1,5 +1,8 @@
 import { Stack } from 'expo-router';
+import { HeaderBackButton } from '@/components/HeaderBackButton';
 
+// These screens are pushed from a tab, so each one is the FIRST screen inside
+// this stack and gets no automatic back chevron. headerLeft supplies one.
 export default function EstimatesStackLayout() {
   return (
     <Stack
@@ -12,7 +15,13 @@ export default function EstimatesStackLayout() {
         headerBackButtonDisplayMode: 'minimal',
       }}
     >
-      <Stack.Screen name="[id]" options={{ headerLargeTitle: false }} />
+      <Stack.Screen
+        name="[id]"
+        options={{
+          headerLargeTitle: false,
+          headerLeft: () => <HeaderBackButton />,
+        }}
+      />
       <Stack.Screen
         name="new"
         options={{
@@ -23,7 +32,14 @@ export default function EstimatesStackLayout() {
           title: 'New Estimate',
         }}
       />
-      <Stack.Screen name="list" options={{ title: 'Estimates', headerLargeTitle: true }} />
+      <Stack.Screen
+        name="list"
+        options={{
+          title: 'Estimates',
+          headerLargeTitle: true,
+          headerLeft: () => <HeaderBackButton />,
+        }}
+      />
     </Stack>
   );
 }

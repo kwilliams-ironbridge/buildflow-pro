@@ -1,11 +1,11 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   ScrollView,
   Linking,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   FileText,
@@ -21,6 +21,7 @@ import { COLORS } from '@/constants/Colors';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { CustomerAvatar } from '@/components/CustomerAvatar';
 import { useSubscription } from '@/contexts/SubscriptionContext';
+import { getProfile, displayName, type ProfileData, EMPTY_PROFILE } from '@/utils/profileStorage';
 
 interface MenuRowProps {
   icon: React.ReactNode;
@@ -97,6 +98,22 @@ function SectionCard({ title, children }: { title: string; children: React.React
 }
 
 export default function MoreScreen() {
+  // The profile card used to be hardcoded to the sample contractor, so a real
+  // user's own name never appeared here no matter what they saved. Read it.
+  const [profile, setProfile] = useState<ProfileData>(EMPTY_PROFILE);
+
+  // useFocusEffect, not useEffect: the user edits their profile on the next
+  // screen and comes straight back here, so this must re-read on every focus.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      getProfile()
+        .then((p) => { if (alive) setProfile(p); })
+        .catch(() => {});
+      return () => { alive = false; };
+    }, [])
+  );
+
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isSubscribed } = useSubscription();
@@ -132,13 +149,13 @@ export default function MoreScreen() {
                 boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
               }}
             >
-              <CustomerAvatar name="Alex Johnson" size={56} />
+              <CustomerAvatar name={displayName(profile)} size={56} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 18, fontWeight: '700', color: COLORS.text, marginBottom: 2 }}>
-                  Alex Johnson
+                  {displayName(profile)}
                 </Text>
                 <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>
-                  General Contractor
+                  {profile.role.trim() || 'Tap to add your details'}
                 </Text>
               </View>
               <ChevronRight size={16} color={COLORS.textTertiary} />

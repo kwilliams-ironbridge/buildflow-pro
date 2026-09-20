@@ -11,6 +11,13 @@ const TABS = [
   { name: '(more)', route: '/(tabs)/(more)' as const, icon: 'menu' as const, label: 'More' },
 ];
 
+// Land on Home, not whichever group sorts first. Without this, the tab
+// navigator's initial route is decided by route order rather than intent,
+// which is how a cold launch ended up on Customers.
+export const unstable_settings = {
+  initialRouteName: '(home)',
+};
+
 export default function TabLayout() {
 
   return (

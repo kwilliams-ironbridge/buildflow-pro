@@ -11,61 +11,50 @@ export interface OnboardingQuestion {
   options: OnboardingOption[];
 }
 
+/**
+ * First-run questions.
+ *
+ * These replaced the starter-kit defaults ("Learn something new", "Have fun",
+ * "Get healthier"), which had nothing to do with contracting and taught a new
+ * user nothing about the app. Answers are not stored, so every subtitle here
+ * does double duty: it explains what that part of BuildFlow actually is, so
+ * the first run is the tour the app was missing.
+ *
+ * Keep this short. Three taps to the Home screen.
+ */
 export const onboardingQuestions: OnboardingQuestion[] = [
   {
-    id: "goal",
-    title: "What's your main goal?",
-    subtitle: "This helps us personalize your experience",
+    id: "trade",
+    title: "What kind of work do you do?",
+    subtitle: "BuildFlow keeps your customers, jobs, estimates, and invoices in one place.",
     options: [
-      { id: "learn", emoji: "📚", label: "Learn something new" },
-      { id: "organize", emoji: "📋", label: "Stay organized" },
-      { id: "connect", emoji: "🤝", label: "Connect with others" },
-      { id: "fun", emoji: "🎉", label: "Have fun" },
-      { id: "health", emoji: "💪", label: "Get healthier" },
+      { id: "general", emoji: "🏗️", label: "General contracting" },
+      { id: "remodel", emoji: "🔨", label: "Remodeling" },
+      { id: "trade", emoji: "🔧", label: "A specialty trade" },
+      { id: "handyman", emoji: "🧰", label: "Handyman work" },
+      { id: "other", emoji: "📋", label: "Something else" },
     ],
   },
   {
-    id: "source",
-    title: "How did you hear about us?",
-    subtitle: "We'd love to know what brought you here",
+    id: "crew",
+    title: "How big is your crew?",
+    subtitle: "Track hours on any job from the job screen, and attach before and after photos as you go.",
     options: [
-      { id: "social", emoji: "📱", label: "Social media" },
-      { id: "friend", emoji: "👫", label: "Friend or family" },
-      { id: "appstore", emoji: "🏠", label: "App Store" },
-      { id: "search", emoji: "🔍", label: "Online search" },
+      { id: "solo", emoji: "👤", label: "Just me" },
+      { id: "small", emoji: "👥", label: "2 to 5 people" },
+      { id: "medium", emoji: "👷", label: "6 to 15 people" },
+      { id: "large", emoji: "🏢", label: "More than 15" },
     ],
   },
   {
-    id: "identity",
-    title: "What best describes you?",
-    subtitle: "Help us understand who you are",
+    id: "priority",
+    title: "What do you want to fix first?",
+    subtitle: "Start on the Home tab. Add a customer, build an estimate, turn it into an invoice, then record the payment.",
     options: [
-      { id: "student", emoji: "🎓", label: "Student" },
-      { id: "professional", emoji: "💼", label: "Professional" },
-      { id: "hobbyist", emoji: "🎨", label: "Hobbyist" },
-      { id: "parent", emoji: "👨‍👩‍👧‍👦", label: "Parent" },
-    ],
-  },
-  {
-    id: "frequency",
-    title: "How often do you plan to use this app?",
-    subtitle: "No pressure — there's no wrong answer",
-    options: [
-      { id: "daily", emoji: "☀️", label: "Daily" },
-      { id: "few_times", emoji: "📅", label: "A few times a week" },
-      { id: "weekly", emoji: "🗓️", label: "Weekly" },
-      { id: "trying", emoji: "👋", label: "Just trying it out" },
-    ],
-  },
-  {
-    id: "features",
-    title: "What features interest you most?",
-    subtitle: "We'll highlight what matters to you",
-    options: [
-      { id: "recommendations", emoji: "✨", label: "Personalized recommendations" },
-      { id: "community", emoji: "👥", label: "Community" },
-      { id: "tracking", emoji: "📊", label: "Tracking progress" },
-      { id: "learning", emoji: "🧠", label: "Learning new things" },
+      { id: "quoting", emoji: "📝", label: "Getting estimates out faster" },
+      { id: "paid", emoji: "💵", label: "Getting paid on time" },
+      { id: "organized", emoji: "🗂️", label: "Keeping jobs organized" },
+      { id: "visibility", emoji: "📊", label: "Knowing where the money is" },
     ],
   },
 ];
