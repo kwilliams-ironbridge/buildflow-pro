@@ -6,7 +6,7 @@ import {
   Animated,
   ScrollView,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Plus, Clock, MapPin, Calendar } from 'lucide-react-native';
 import { COLORS } from '@/constants/Colors';
@@ -15,7 +15,6 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { EmptyState } from '@/components/EmptyState';
 import { SkeletonList } from '@/components/SkeletonLoader';
 import { listJobs, Job } from '@/utils/api';
-import { isOnboardingComplete } from '@/utils/onboardingStorage';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -120,15 +119,13 @@ export default function ScheduleScreen() {
   const [loading, setLoading] = useState(true);
   const weekDays = getWeekDays(today);
 
-  useEffect(() => {
-    isOnboardingComplete().then(complete => {
-      if (complete) {
-        loadJobs();
-      }
-    }).catch(() => {
-      setLoading(false);
-    });
-  }, []);
+  // Same fix as the Customers tab: reload on focus, and drop the
+  // onboarding gate that could leave this screen loading forever.
+  useFocusEffect(
+    useCallback(() => {
+      loadJobs();
+    }, [])
+  );
 
   const loadJobs = async () => {
     try {

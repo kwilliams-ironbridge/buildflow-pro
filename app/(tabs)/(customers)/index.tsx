@@ -6,7 +6,7 @@ import {
   Animated,
   TextInput,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Plus, Search, Phone, MapPin, Users } from 'lucide-react-native';
 import { COLORS } from '@/constants/Colors';
@@ -15,7 +15,6 @@ import { CustomerAvatar } from '@/components/CustomerAvatar';
 import { EmptyState } from '@/components/EmptyState';
 import { SkeletonList } from '@/components/SkeletonLoader';
 import { listCustomers, Customer } from '@/utils/api';
-import { isOnboardingComplete } from '@/utils/onboardingStorage';
 
 function AnimatedListItem({ index, children }: { index: number; children: React.ReactNode }) {
   const opacity = useRef(new Animated.Value(0)).current;
@@ -82,15 +81,20 @@ export default function CustomersScreen() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    isOnboardingComplete().then(complete => {
-      if (complete) {
-        loadCustomers();
-      }
-    }).catch(() => {
-      setLoading(false);
-    });
-  }, []);
+  // useFocusEffect, not useEffect with an empty dep array. This tab stays
+  // mounted the whole time the app is open, so a one-shot load meant a
+  // customer created on the next screen never appeared in this list. It
+  // looked exactly like the save had failed.
+  //
+  // The old version was also gated on isOnboardingComplete(): when that
+  // returned false, loadCustomers() never ran AND setLoading(false) never
+  // ran, so the list sat in a permanent loading state showing nothing. A
+  // tab does not need to check onboarding; the root layout already does.
+  useFocusEffect(
+    useCallback(() => {
+      loadCustomers();
+    }, [])
+  );
 
   const loadCustomers = async () => {
     try {

@@ -197,6 +197,7 @@ export default function HelpScreen() {
           <ActionRow label="Terms of Service" onPress={handleTerms} />
           <ActionRow
             label="App Version"
+            // audit-ok: a display-only row, there is nothing to open
             onPress={() => {}}
             isLast
             rightContent={

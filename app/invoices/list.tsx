@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, FlatList, Animated } from 'react-native';
-import { useRouter, Stack } from 'expo-router';
+import { useRouter, Stack, useFocusEffect } from 'expo-router';
 import { Plus, Receipt, ChevronRight } from 'lucide-react-native';
 import { COLORS } from '@/constants/Colors';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
@@ -35,9 +35,15 @@ export default function InvoicesListScreen() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    listInvoices().then(data => { setInvoices(data); setLoading(false); }).catch(e => { console.error('[InvoicesList] Failed', e); setLoading(false); });
-  }, []);
+  // Reload on focus so an invoice created from the + button, or a payment
+  // recorded on the detail screen, is reflected when you come back here.
+  useFocusEffect(
+    useCallback(() => {
+      listInvoices()
+        .then((data) => { setInvoices(data); setLoading(false); })
+        .catch((e) => { console.error('[InvoicesList] Failed', e); setLoading(false); });
+    }, [])
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>

@@ -1,0 +1,9 @@
+const api = await import("../utils/api.ts");
+const localDb = await import("../utils/localDb.ts");
+await api.deleteAllData();
+await api.createCustomer({name:"Dash Co",phone:"1",email:"d@x.com",address:"x"});
+await api.deleteAllData();
+await localDb.__writeRawForTests("{ this is not json");
+localDb.__dropCacheForTests();
+const list = await api.listCustomers();
+console.log("RESULT:", JSON.stringify(list));

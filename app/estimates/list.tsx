@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, FlatList, Animated } from 'react-native';
-import { useRouter, Stack } from 'expo-router';
+import { useRouter, Stack, useFocusEffect } from 'expo-router';
 import { Plus, FileText, ChevronRight } from 'lucide-react-native';
 import { COLORS } from '@/constants/Colors';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
@@ -34,9 +34,15 @@ export default function EstimatesListScreen() {
   const [estimates, setEstimates] = useState<Estimate[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    listEstimates().then(data => { setEstimates(data); setLoading(false); }).catch(e => { console.error('[EstimatesList] Failed', e); setLoading(false); });
-  }, []);
+  // Reload on focus so an estimate created from the + button appears when the
+  // sheet closes, instead of only after an app restart.
+  useFocusEffect(
+    useCallback(() => {
+      listEstimates()
+        .then((data) => { setEstimates(data); setLoading(false); })
+        .catch((e) => { console.error('[EstimatesList] Failed', e); setLoading(false); });
+    }, [])
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>

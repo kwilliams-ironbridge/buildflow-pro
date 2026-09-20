@@ -341,6 +341,7 @@ export default function ProfileScreen() {
             activeOpacity={1}
             onPress={handleEditCancel}
           >
+            {/* audit-ok: swallows the tap so it does not close the modal */}
             <TouchableOpacity activeOpacity={1} onPress={() => {}}>
               <View style={styles.modalCard}>
                 <Text style={styles.modalTitle}>Edit {editingLabel}</Text>

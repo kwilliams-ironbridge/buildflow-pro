@@ -32,7 +32,6 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { SkeletonList } from '@/components/SkeletonLoader';
 import { getDashboard, DashboardData, Job, Estimate, Invoice } from '@/utils/api';
-import { isOnboardingComplete } from '@/utils/onboardingStorage';
 import { getProfile, greetingName, EMPTY_PROFILE, type ProfileData } from '@/utils/profileStorage';
 
 function getGreeting(): string {
@@ -295,15 +294,17 @@ export default function DashboardScreen() {
   const fabRotate = useRef(new Animated.Value(0)).current;
   const headerOpacity = useRef(new Animated.Value(0)).current;
 
-  useEffect(() => {
-    isOnboardingComplete().then(complete => {
-      if (complete) {
-        loadData();
-      }
-    }).catch(() => {
-      setLoading(false);
-    });
-  }, []);
+  // Reload the dashboard every time Home comes into focus. With a one-shot
+  // useEffect the numbers went stale the moment you added a job or an
+  // invoice on another screen, which read as "nothing saved".
+  //
+  // The isOnboardingComplete() gate is gone: when it returned false, neither
+  // loadData() nor setLoading(false) ran, leaving the screen loading forever.
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [])
+  );
 
   useEffect(() => {
     Animated.timing(headerOpacity, { toValue: 1, duration: 400, useNativeDriver: true }).start();

@@ -7,7 +7,10 @@
 // The exported function signatures are unchanged from the previous
 // server-backed version, so screens did not need to be modified.
 
-import {
+// 'import type' matters: everything taken from mockData here is a TYPE, not a
+// value. Saying so lets the compiler and the test runner erase the import
+// entirely instead of looking for runtime exports that do not exist.
+import type {
   Customer,
   CustomerDetail,
   Estimate,
@@ -393,3 +396,9 @@ export async function recordPayment(
   });
   return getInvoice(id);
 }
+
+
+// Re-exported so tests touch exactly one instance of the storage module.
+// Importing utils/localDb directly from a test can load a second copy, whose
+// cache is not the one this file reads through.
+export { __dropCacheForTests, __writeRawForTests } from './localDb';
