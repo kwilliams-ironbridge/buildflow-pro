@@ -48,13 +48,24 @@ const testFiles = fs
 const tests = run("Data layer tests", "node", [
   "--no-warnings",
   "--import", "./tests/register-loader.mjs",
+  // Pin the reporter. Left to itself, Node prints TAP when piped and the
+  // "spec" format when attached to a terminal, and newer versions changed
+  // which one is the default. Parsing whatever showed up is how this gate
+  // once read a passing run as zero tests and built anyway.
+  "--test-reporter=tap",
   "--test", ...testFiles,
 ]);
 // Read the TAP summary rather than counting lines, and treat "no tests ran"
 // as a failure. A gate that reports success on zero tests is worse than no
 // gate at all: it looks green while checking nothing.
-const passed = Number((tests.out.match(/^# pass (\d+)/m) || [])[1] ?? 0);
-const failedCount = Number((tests.out.match(/^# fail (\d+)/m) || [])[1] ?? 0);
+// Accept both the TAP summary ("# pass 7") and the spec reporter's
+// ("\u2139 pass 7"), so a reporter change can never be read as zero.
+function summary(name) {
+  const m = tests.out.match(new RegExp("^[#\\s\\u2139]*" + name + "\\s+(\\d+)\\s*$", "m"));
+  return m ? Number(m[1]) : null;
+}
+const passed = summary("pass") ?? 0;
+const failedCount = summary("fail") ?? 0;
 
 if (tests.code !== 0 || failedCount > 0) {
   console.error(tests.out);
@@ -67,9 +78,10 @@ if (tests.code !== 0 || failedCount > 0) {
   console.error(tests.out);
   console.error(
     "FAIL: zero tests ran, so nothing was actually checked.\n" +
-    "      node " + process.version + " — the suite needs Node 22.18 or newer,\n" +
-    "      which is what reads the .ts data layer without a build step.\n" +
-    "      Files found: " + testFiles.join(", ")
+    "      node " + process.version + ", files found: " + testFiles.join(", ") + "\n" +
+    "      The suite needs Node 22.18 or newer to read the .ts data layer\n" +
+    "      without a build step. If your Node is newer than that, the run\n" +
+    "      output above is the thing to read."
   );
   failed = true;
 } else {
