@@ -157,7 +157,7 @@ export default function NewJobScreen() {
           <TextInput
             value={title}
             onChangeText={setTitle}
-            placeholder="e.g. Kitchen Remodel — Phase 1"
+            placeholder="e.g. Kitchen Remodel, Phase 1"
             placeholderTextColor={COLORS.textTertiary}
             style={{ backgroundColor: COLORS.surfaceSecondary, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: COLORS.text, borderWidth: 1.5, borderColor: errors.title ? COLORS.danger : COLORS.border }}
           />

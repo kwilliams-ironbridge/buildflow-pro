@@ -459,7 +459,7 @@ export default function PaywallScreen() {
                   )}
                 </TouchableOpacity>
                 <Text style={styles.legalText}>
-                  Preview mode — purchases available in the mobile app
+                  Preview mode. Purchases are available in the mobile app.
                 </Text>
               </>
             ) : (

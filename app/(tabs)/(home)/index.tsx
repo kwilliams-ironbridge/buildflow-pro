@@ -439,7 +439,7 @@ export default function DashboardScreen() {
             <EmptyState
               icon={<Calendar size={28} color={COLORS.primary} />}
               title="No jobs today"
-              subtitle="Enjoy the day — or schedule something new."
+              subtitle="Enjoy the day, or schedule something new."
             />
           ) : (
             data?.todays_jobs.map((job, i) => (
@@ -509,7 +509,7 @@ export default function DashboardScreen() {
             <EmptyState
               icon={<TrendingUp size={28} color={COLORS.primary} />}
               title="No outstanding invoices"
-              subtitle="All invoices are paid up — great work!"
+              subtitle="All invoices are paid up. Great work!"
             />
           ) : (
             data?.outstanding_invoices.map((inv, i) => (

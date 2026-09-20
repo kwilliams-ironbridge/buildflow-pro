@@ -142,7 +142,7 @@ export default function TermsScreen() {
         <Section
           number="4"
           heading="Intellectual Property"
-          body="All content, features, and functionality of BuildFlow — including but not limited to text, graphics, logos, and software — are owned by BuildFlow and protected by applicable intellectual property laws."
+          body="All content, features, and functionality of BuildFlow, including but not limited to text, graphics, logos, and software, are owned by BuildFlow and protected by applicable intellectual property laws."
         />
 
         <Section

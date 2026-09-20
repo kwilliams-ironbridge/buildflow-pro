@@ -18,54 +18,59 @@ interface FAQItem {
 
 const FAQ_ITEMS: FAQItem[] = [
   {
-    question: 'How do I create a new estimate?',
+    question: 'How do I create an estimate, job, or invoice?',
     answer:
-      'Go to the Estimates tab and tap the + button in the bottom right. Fill in the customer details, line items, and tap Save. You can send it directly to your client from the estimate detail screen.',
+      'Tap the orange + button on the Home screen. Pick New Estimate, New Job, New Invoice, or New Customer, fill in the details, and tap Save.',
   },
   {
-    question: 'Can I convert an estimate to an invoice?',
+    question: 'Where do I find my estimates and invoices?',
     answer:
-      'Yes — open any approved estimate and tap "Convert to Invoice." The line items and customer info will carry over automatically.',
+      'Open the More tab. Estimates and Invoices each have their own list there. Customers and Schedule have their own tabs at the bottom.',
   },
   {
-    question: 'How do I mark a job as complete?',
+    question: 'What does "Send Estimate" do?',
     answer:
-      'Open the job from the Jobs tab, scroll to the bottom, and tap "Mark as Complete." This updates the job status and notifies any linked invoice.',
+      'It marks the estimate as sent so you can track where it stands. BuildFlow does not email your client for you. Send the estimate however you normally do, then tap Send Estimate here to keep your records straight. Tap Mark Approved once the client says yes.',
+  },
+  {
+    question: 'How do I turn a job into an invoice?',
+    answer:
+      'Open the job and tap Create Invoice. The customer and job details carry over, and you can adjust the line items before you save.',
+  },
+  {
+    question: 'How do I mark a job complete?',
+    answer:
+      'Open the job and tap Start Job when you begin, then Complete Job when you finish. Tap Log Time on the same screen to record crew hours.',
   },
   {
     question: 'How do I record a payment on an invoice?',
     answer:
-      'Open the invoice, tap "Record Payment," enter the amount and payment method, and confirm. The invoice status will update to Paid automatically when the full amount is received.',
+      'Open the invoice and tap Record Payment. Enter the amount and confirm. The invoice moves to Paid once the full amount is recorded.',
   },
   {
     question: 'Can I add photos to a job?',
     answer:
-      'Yes — open a job and tap the camera icon to attach before/after photos from your photo library. Photos are saved with the job record.',
+      'Yes. Open a job and tap the photo icon to attach before and after photos from your photo library. Photos are saved with the job record on this device.',
   },
   {
-    question: 'How do I set up push notifications?',
+    question: 'Where is my data stored?',
     answer:
-      'Go to More → Notifications and toggle on the alerts you want. You can also set a preferred notification time for daily reminders.',
+      'On this device. BuildFlow has no account and no server, so your customer list and invoice history never leave your phone. They are included in your normal iPhone or iPad backup, so a restored device keeps its records.',
   },
   {
-    question: 'Can I use BuildFlow on multiple devices?',
+    question: 'Can I use BuildFlow on more than one device?',
     answer:
-      'Yes — sign in with the same account on any iOS or Android device and your data will sync automatically.',
-  },
-  {
-    question: 'How do I export or share an invoice as a PDF?',
-    answer:
-      'Open the invoice and tap the Share icon in the top right. You can send it via email, Messages, or save it to Files as a PDF.',
+      'Not yet. Because everything is stored on the device, each phone or tablet keeps its own records. There is no sync between devices.',
   },
   {
     question: 'What happens if I lose internet connection?',
     answer:
-      'BuildFlow works offline. Your changes are saved locally and synced automatically when your connection is restored.',
+      'Nothing. BuildFlow works fully offline. The only thing that needs a connection is starting or restoring a subscription.',
   },
   {
-    question: 'How do I cancel or upgrade my subscription?',
+    question: 'How do I cancel or change my subscription?',
     answer:
-      'Go to More → Upgrade to Pro to manage your subscription. To cancel, go to your device\'s Settings → Apple ID → Subscriptions.',
+      'Subscriptions are handled by Apple. Open the Settings app, tap your name at the top, then Subscriptions, and choose BuildFlow.',
   },
 ];
 

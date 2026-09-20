@@ -235,7 +235,7 @@ export default function InvoiceDetailScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
               <Calendar size={14} color={isOverdue ? COLORS.danger : COLORS.textTertiary} />
               <Text style={{ fontSize: 14, color: isOverdue ? COLORS.danger : COLORS.textSecondary, fontWeight: isOverdue ? '600' : '400' }}>
-                {isOverdue ? 'Overdue — was due ' : 'Due '}{dueDateDisplay}
+                {isOverdue ? 'Overdue, was due ' : 'Due '}{dueDateDisplay}
               </Text>
             </View>
           )}

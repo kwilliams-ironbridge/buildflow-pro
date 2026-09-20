@@ -119,7 +119,7 @@ export default function HelpScreen() {
     } else {
       Alert.alert(
         'Report a Bug',
-        'Email your bug report to support@buildflow.app — please include steps to reproduce and your device/OS version.',
+        'Email your bug report to support@buildflow.app. Please include steps to reproduce and your device/OS version.',
       );
     }
   }

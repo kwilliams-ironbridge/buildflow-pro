@@ -1,150 +1,31 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  Switch,
-  Alert,
-} from 'react-native';
+import React from 'react';
+import { View, Text, ScrollView, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, ChevronRight } from 'lucide-react-native';
+import { ArrowLeft, Bell } from 'lucide-react-native';
 import { COLORS } from '@/constants/Colors';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 
-interface ToggleRowProps {
-  label: string;
-  subtitle: string;
-  value: boolean;
-  onToggle: (val: boolean) => void;
-  isLast?: boolean;
-}
-
-function ToggleRow({ label, subtitle, value, onToggle, isLast }: ToggleRowProps) {
-  function handleToggle(val: boolean) {
-    console.log(`[Notifications] Toggle "${label}" → ${val}`);
-    onToggle(val);
-  }
-
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 16,
-        paddingVertical: 18,
-        minHeight: 48,
-        borderBottomWidth: isLast ? 0 : 1,
-        borderBottomColor: COLORS.divider,
-        gap: 12,
-      }}
-    >
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 15, fontWeight: '500', color: COLORS.text, marginBottom: 2 }}>
-          {label}
-        </Text>
-        <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>
-          {subtitle}
-        </Text>
-      </View>
-      <Switch
-        value={value}
-        onValueChange={handleToggle}
-        trackColor={{ false: COLORS.border, true: COLORS.primary }}
-        thumbColor="#fff"
-      />
-    </View>
-  );
-}
-
-interface ChevronRowProps {
-  label: string;
-  value: string;
-  onPress: () => void;
-  isLast?: boolean;
-}
-
-function ChevronRow({ label, value, onPress, isLast }: ChevronRowProps) {
-  return (
-    <AnimatedPressable onPress={onPress}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 16,
-          paddingVertical: 18,
-          minHeight: 48,
-          borderBottomWidth: isLast ? 0 : 1,
-          borderBottomColor: COLORS.divider,
-        }}
-      >
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '500', color: COLORS.text }}>
-          {label}
-        </Text>
-        <Text style={{ fontSize: 14, color: COLORS.textSecondary, marginRight: 6 }}>
-          {value}
-        </Text>
-        <ChevronRight size={16} color={COLORS.textTertiary} />
-      </View>
-    </AnimatedPressable>
-  );
-}
-
-function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View style={{ marginBottom: 24 }}>
-      <Text
-        style={{
-          fontSize: 13,
-          fontWeight: '600',
-          color: COLORS.textSecondary,
-          letterSpacing: 0.5,
-          textTransform: 'uppercase',
-          marginBottom: 8,
-          paddingHorizontal: 4,
-        }}
-      >
-        {title}
-      </Text>
-      <View
-        style={{
-          backgroundColor: COLORS.surface,
-          borderRadius: 14,
-          borderWidth: 1,
-          borderColor: COLORS.border,
-          overflow: 'hidden',
-        }}
-      >
-        {children}
-      </View>
-    </View>
-  );
-}
-
+/**
+ * This screen used to show six notification toggles, all defaulted to on, with
+ * subtitles like "Sent at 7:00 AM each morning". Nothing was ever scheduled:
+ * the app does not include a notifications module at all, and the switch state
+ * was local component state that vanished on unmount.
+ *
+ * Advertising a feature that does not exist is an App Review rejection and a
+ * broken promise to a paying customer. Until notifications are actually built,
+ * this screen says plainly where things stand.
+ */
 export default function NotificationsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const [jobStartReminder, setJobStartReminder] = useState(true);
-  const [dailySummary, setDailySummary] = useState(true);
-  const [overdueInvoice, setOverdueInvoice] = useState(true);
-  const [estimateApproved, setEstimateApproved] = useState(true);
-  const [invoicePaid, setInvoicePaid] = useState(true);
-  const [paymentOverdue, setPaymentOverdue] = useState(true);
-
   function handleBack() {
-    console.log('[Notifications] Back button tapped');
     router.back();
-  }
-
-  function handleTimePicker() {
-    console.log('[Notifications] Morning Brief time picker tapped');
-    Alert.alert('Coming Soon', 'Notification time picker coming soon.');
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>
-      {/* Header */}
       <View
         style={{
           paddingTop: insets.top + 12,
@@ -179,60 +60,73 @@ export default function NotificationsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 24, paddingBottom: 40 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 32, paddingBottom: 40 }}
       >
-        <SectionCard title="Job Reminders">
-          <ToggleRow
-            label="Job Start Reminder"
-            subtitle="1 hour before job starts"
-            value={jobStartReminder}
-            onToggle={setJobStartReminder}
-          />
-          <ToggleRow
-            label="Daily Schedule Summary"
-            subtitle="Sent at 7:00 AM each morning"
-            value={dailySummary}
-            onToggle={setDailySummary}
-          />
-          <ToggleRow
-            label="Overdue Invoice Alerts"
-            subtitle="When an invoice passes its due date"
-            value={overdueInvoice}
-            onToggle={setOverdueInvoice}
-            isLast
-          />
-        </SectionCard>
+        <View
+          style={{
+            backgroundColor: COLORS.surface,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: COLORS.border,
+            padding: 24,
+            alignItems: 'center',
+          }}
+        >
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 16,
+              backgroundColor: COLORS.primaryMuted,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: 16,
+            }}
+          >
+            <Bell size={26} color={COLORS.primary} />
+          </View>
 
-        <SectionCard title="Estimates & Invoices">
-          <ToggleRow
-            label="Estimate Approved"
-            subtitle="When a client approves an estimate"
-            value={estimateApproved}
-            onToggle={setEstimateApproved}
-          />
-          <ToggleRow
-            label="Invoice Paid"
-            subtitle="When a payment is received"
-            value={invoicePaid}
-            onToggle={setInvoicePaid}
-          />
-          <ToggleRow
-            label="Payment Overdue"
-            subtitle="When a payment is past due"
-            value={paymentOverdue}
-            onToggle={setPaymentOverdue}
-            isLast
-          />
-        </SectionCard>
+          <Text
+            style={{
+              fontSize: 18,
+              fontWeight: '700',
+              color: COLORS.text,
+              marginBottom: 8,
+              textAlign: 'center',
+            }}
+          >
+            Not available yet
+          </Text>
 
-        <SectionCard title="Notification Time">
-          <ChevronRow
-            label="Morning Brief"
-            value="7:00 AM"
-            onPress={handleTimePicker}
-            isLast
-          />
-        </SectionCard>
+          <Text
+            style={{
+              fontSize: 15,
+              lineHeight: 22,
+              color: COLORS.textSecondary,
+              textAlign: 'center',
+            }}
+          >
+            BuildFlow does not send notifications yet. Job reminders, overdue
+            invoice alerts, and a daily schedule summary are on the way.
+          </Text>
+        </View>
+
+        <View style={{ marginTop: 24, paddingHorizontal: 4 }}>
+          <Text style={{ fontSize: 14, lineHeight: 21, color: COLORS.textSecondary }}>
+            In the meantime, your Home screen shows today's jobs and anything
+            still owed, and the Schedule tab shows the week ahead.
+          </Text>
+        </View>
+
+        <AnimatedPressable
+          onPress={() => Linking.openURL('mailto:support@buildflow.app?subject=Notifications')}
+        >
+          <View style={{ marginTop: 20, paddingHorizontal: 4 }}>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: COLORS.primary }}>
+              Tell us which alerts you want most
+            </Text>
+          </View>
+        </AnimatedPressable>
       </ScrollView>
     </View>
   );
