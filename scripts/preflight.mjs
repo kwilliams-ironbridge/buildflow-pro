@@ -1,13 +1,20 @@
 #!/usr/bin/env node
 // The gate that runs before every build.
 //
-// Three checks, in the order that fails fastest:
+// Five checks, in the order that fails fastest:
 //   1. TypeScript compiles.
-//   2. The data layer actually stores and returns records.
+//   2. The data layer stores what it is given, a cold install is truly cold,
+//      and "Delete Everything" leaves nothing behind.
 //   3. No dead buttons, stale tabs or dead routes.
+//   4. No screen a user can reach and not leave.
+//   5. The thing about to be built is the thing that was just fixed.
 //
 // A build that would have shipped a broken save now stops here instead, on a
 // laptop, in a few seconds, for free.
+//
+// Run `node scripts/preflight.mjs --ship` to make check 5 blocking. That is
+// what `npm run ship` does. On its own, preflight treats it as a warning, so
+// it stays usable in the middle of a change.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 
@@ -96,6 +103,31 @@ if (audit.code !== 0) {
   failed = true;
 } else {
   console.log("ok  no dead buttons, stale tabs or dead routes");
+}
+
+// 4 -------------------------------------------------------------------------
+const reach = run("Dead ends", "node", ["scripts/audit-reachability.mjs"]);
+if (reach.code !== 0) {
+  console.error(reach.out);
+  console.error("FAIL: a user can reach a screen and not leave it.");
+  failed = true;
+} else {
+  console.log(reach.out.trim() || "ok  every screen has a way out");
+}
+
+// 5 -------------------------------------------------------------------------
+const shipping = process.argv.includes("--ship");
+const shipped = run("Build identity", "node", ["scripts/check-shipped.mjs"]);
+if (shipped.code !== 0) {
+  console.error(shipped.out);
+  if (shipping) {
+    console.error("FAIL: the build would not contain what you just changed.");
+    failed = true;
+  } else {
+    console.log("warning only, because this is not a ship run");
+  }
+} else {
+  console.log(shipped.out.trim());
 }
 
 // ---------------------------------------------------------------------------

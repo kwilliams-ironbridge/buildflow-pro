@@ -13,7 +13,8 @@
     "test": "node --no-warnings --import ./tests/register-loader.mjs --test tests/*.test.mjs",
     "audit": "node scripts/audit-screens.mjs",
     "preflight": "node scripts/preflight.mjs",
-    "ship": "node scripts/preflight.mjs && npx eas-cli build -p ios --profile production --auto-submit --non-interactive"
+    "ship": "node scripts/preflight.mjs --ship && npx eas-cli build -p ios --profile production --auto-submit --non-interactive",
+    "reachability": "node scripts/audit-reachability.mjs"
   },
   "dependencies": {
     "@babel/plugin-proposal-export-namespace-from": "^7.18.9",

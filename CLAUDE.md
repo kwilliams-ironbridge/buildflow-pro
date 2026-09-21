@@ -16,11 +16,14 @@ submission to learn.
 npm run ship
 ```
 
-That runs `scripts/preflight.mjs` (type check, data layer tests, screen audit)
-and only builds if all three pass. Never call `eas build` directly. A build
-costs real money and this project is already deep into overage.
+That runs `scripts/preflight.mjs --ship` and only builds if all five checks
+pass: type check, data layer and cold-install tests, screen audit, dead-end
+audit, build identity. Never call `eas build` directly. A build costs real
+money and this project is already deep into overage.
 
-`npm run preflight` runs the checks alone, for free.
+`npm run preflight` runs the checks alone, for free. On its own it treats the
+build-identity check as a warning so it stays usable mid-change; `--ship`
+makes it blocking.
 
 ### Version numbers close permanently
 
@@ -56,6 +59,30 @@ EAS runs `expo prebuild` fresh on every build. Anything changed only inside
 that has held newer work at times. Confirm which one you are in before editing,
 and check both before concluding a fix is missing.
 
+### Every screen needs a way out
+
+`router.replace` throws away the back stack, so whatever that screen renders is
+the user's only way forward. The paywall shipped with its close button and its
+"Maybe Later" both wrapped in `canDismiss`, which is false on a first run. A new
+user finished onboarding and arrived somewhere with no exit, and if the plans
+failed to load the whole screen was an error and a Retry button.
+
+`scripts/audit-reachability.mjs` parses every JSX `return` in every screen the
+app replaces into and fails if any branch has no unconditional exit. A branch
+that traps on purpose opts out with `// reachability-ok: <why>` above its
+`return`, and the reason has to be real.
+
+### A wipe has to wipe everything
+
+"Delete Everything" cleared the records and the onboarding flag and left the
+profile in the keychain, so the user's initials came back on a screen that was
+supposed to be blank. The key lived in a different module from the delete flow
+and nothing connected them.
+
+`tests/first-run.test.mjs` runs the real storage modules against an in-memory
+keychain it can inspect, and fails with the surviving key names. Any new
+persisted key is covered automatically the moment it is written.
+
 ### Tab screens must reload on focus
 
 A tab never unmounts. Data loaded in `useEffect(..., [])` goes stale the moment
@@ -81,7 +108,11 @@ not "fix" the baseline number to make a build pass.
 - `tests/` — runs under plain Node, no device, no build, about a second.
 - `scripts/preflight.mjs` — the gate.
 - `scripts/audit-screens.mjs` — dead buttons, stale tabs, dead routes.
-- `RELEASE-CHECKLIST.md` — the ten-minute device pass.
+- `scripts/audit-reachability.mjs` — screens a user can enter and not leave.
+- `scripts/check-shipped.mjs` — is the build what was just fixed.
+- `tests/first-run.test.mjs` — cold install, and the wipe that misses nothing.
+- `RELEASE-CHECKLIST.md` — the cold install pass, and the gate before sharing
+  the app with anyone.
 
 ## How to talk to Shamon about this
 

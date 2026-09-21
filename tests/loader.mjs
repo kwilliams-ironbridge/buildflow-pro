@@ -14,6 +14,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const STUBS = {
   "react-native": path.join(here, "stubs", "react-native.mjs"),
   "expo-file-system/legacy": path.join(here, "stubs", "expo-file-system-legacy.mjs"),
+  "expo-secure-store": path.join(here, "stubs", "expo-secure-store.mjs"),
+  "expo-constants": path.join(here, "stubs", "expo-constants.mjs"),
 };
 
 const EXTENSIONS = [".ts", ".tsx", ".mjs", ".js"];

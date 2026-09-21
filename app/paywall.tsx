@@ -252,7 +252,11 @@ export default function PaywallScreen() {
     "rgba(90, 200, 250, 0.25)",  // Blue
   ];
 
-  // Loading state
+  // Loading state.
+  // reachability-ok: a spinner with no exit is only safe because it cannot
+  // last. SubscriptionContext arms a 10 second watchdog that clears `loading`
+  // even if a store call never settles, so this branch always gives way to
+  // one below that does have a way out.
   if (loading) {
     return (
       <View style={styles.container}>

@@ -211,8 +211,25 @@ export function SubscriptionProvider({ children }: SubscriptionProviderProps) {
 
     initRevenueCat();
 
+    // A watchdog, because `loading` draws a full-screen spinner with nothing
+    // else on it. Every path through initRevenueCat ends in a finally that
+    // clears the flag, but that only helps if the awaits inside it settle. A
+    // store call that never returns on a bad connection would leave a brand
+    // new user staring at a spinner with no way forward, forever. Ten seconds
+    // is longer than the store ever legitimately takes, and the paywall
+    // renders its own honest error state underneath.
+    const watchdog = setTimeout(() => {
+      setLoading((stillLoading) => {
+        if (stillLoading) {
+          console.warn("[RevenueCat] init did not settle in 10s; releasing the paywall");
+        }
+        return false;
+      });
+    }, 10000);
+
     // Cleanup listener on unmount
     return () => {
+      clearTimeout(watchdog);
       if (customerInfoListener) {
         customerInfoListener.remove();
       }
