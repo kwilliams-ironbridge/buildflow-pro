@@ -414,6 +414,19 @@ export default function PaywallScreen() {
                   >
                     <Text style={styles.devMockButtonText}>Retry</Text>
                   </TouchableOpacity>
+                  {/* A first-run user arrives here with canDismiss false, so
+                      there is no close control and no Maybe Later. If the
+                      plans fail to load, Retry was the only thing on screen
+                      and the app was unreachable forever. This is the way
+                      out. */}
+                  <TouchableOpacity
+                    style={styles.continueFreeButton}
+                    onPress={handleClose}
+                  >
+                    <Text style={styles.continueFreeText}>
+                      Continue without a plan
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               )
             )}
@@ -521,16 +534,24 @@ export default function PaywallScreen() {
                 </Text>
               </>
             )}
-            {canDismiss && (
-              <TouchableOpacity
-                onPress={() => {
-                  console.log('[Paywall] Maybe Later tapped — dismissing back to settings');
+            {/* Always present. This used to render only when the user
+                arrived from Settings, which meant a brand new user finished
+                onboarding, landed here, and had no control on the screen that
+                led into the app. BuildFlow is freemium: the free tier is
+                reachable, so the paywall is an offer, not a gate. */}
+            <TouchableOpacity
+              onPress={() => {
+                if (canDismiss) {
                   router.back();
-                }}
-              >
-                <Text style={styles.maybeLaterText}>Maybe Later</Text>
-              </TouchableOpacity>
-            )}
+                } else {
+                  handleClose();
+                }
+              }}
+            >
+              <Text style={styles.maybeLaterText}>
+                {canDismiss ? "Maybe Later" : "Continue with the free plan"}
+              </Text>
+            </TouchableOpacity>
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -801,6 +822,21 @@ const styles = StyleSheet.create({
     color: "rgba(255, 255, 255, 0.7)",
     fontSize: 13,
     textAlign: "center",
+  },
+  continueFreeButton: {
+    marginTop: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  continueFreeText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+    textAlign: "center",
+    textDecorationLine: "underline",
   },
   bottomActions: {
     padding: 24,
