@@ -19,6 +19,7 @@ import { COLORS } from '@/constants/Colors';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { deleteAllData } from '@/utils/api';
 import { clearAllUserData } from '@/utils/onboardingStorage';
+import { clearProfile } from '@/utils/profileStorage';
 import { getProfile, saveProfile, ProfileData, EMPTY_PROFILE } from '@/utils/profileStorage';
 
 interface FieldRowProps {
@@ -166,6 +167,12 @@ export default function ProfileScreen() {
                     try {
                       await deleteAllData();
                       await clearAllUserData();
+                      // The profile lives in its own keychain entry. Without
+                      // this the wipe left the user's name and initials behind.
+                      await clearProfile();
+                      // Blank the form on screen too, so nothing of the old
+                      // profile is still visible during the navigation.
+                      setProfile(EMPTY_PROFILE);
                       console.log('[Profile] All data deleted, redirecting to onboarding');
                       router.replace('/onboarding');
                     } catch (err) {

@@ -77,6 +77,26 @@ export async function getProfile(): Promise<ProfileData> {
   }
 }
 
+/**
+ * Erases the saved profile.
+ *
+ * "Delete Everything" used to leave this behind: it wiped the business records
+ * and the onboarding flag, but the name, business name, role, email and phone
+ * stayed in the keychain. The user wiped the app, came back, and was still
+ * greeted by their own initials on a screen that was supposed to be blank.
+ */
+export async function clearProfile(): Promise<void> {
+  try {
+    if (Platform.OS === "web") {
+      localStorage.removeItem(PROFILE_KEY);
+      return;
+    }
+    await SecureStore.deleteItemAsync(PROFILE_KEY);
+  } catch {
+    // A missing key is not an error. Nothing left to clear either way.
+  }
+}
+
 export async function saveProfile(data: ProfileData): Promise<void> {
   const raw = JSON.stringify(data);
   if (Platform.OS === "web") {
