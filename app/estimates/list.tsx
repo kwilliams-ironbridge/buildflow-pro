@@ -17,6 +17,18 @@ function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+
+/** Date and time, so a row says when it happened, not just that it did. */
+function formatDateTime(dateStr?: string): string {
+  if (!dateStr) return '\u2014';
+  const d = new Date(dateStr);
+  return (
+    d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) +
+    ', ' +
+    d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  );
+}
+
 function AnimatedListItem({ index, children }: { index: number; children: React.ReactNode }) {
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(12)).current;
@@ -71,7 +83,7 @@ export default function EstimatesListScreen() {
               <View style={{ backgroundColor: COLORS.surface, borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border, flexDirection: 'row', alignItems: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
                 <View style={{ flex: 1, marginRight: 12 }}>
                   <Text style={{ fontSize: 15, fontWeight: '600', color: COLORS.text, marginBottom: 2 }} numberOfLines={1}>{item.title}</Text>
-                  <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>{item.customer?.name} · {formatDate(item.created_at)}</Text>
+                  <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>{item.customer?.name} · Created {formatDateTime(item.created_at)}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 6 }}>
                   <Text style={{ fontSize: 15, fontWeight: '700', color: COLORS.text, fontVariant: ['tabular-nums'] }}>{formatCurrency(item.total)}</Text>

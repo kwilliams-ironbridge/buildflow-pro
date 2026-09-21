@@ -18,6 +18,18 @@ function formatDate(dateStr?: string): string {
   return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+
+/** Date and time, so a row says when it happened, not just that it did. */
+function formatDateTime(dateStr?: string): string {
+  if (!dateStr) return '\u2014';
+  const d = new Date(dateStr);
+  return (
+    d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) +
+    ', ' +
+    d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  );
+}
+
 function AnimatedListItem({ index, children }: { index: number; children: React.ReactNode }) {
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(12)).current;
@@ -84,7 +96,7 @@ export default function InvoicesListScreen() {
                         label, so a bare date could be read as either the day it
                         was written or the day it is owed. Both are now named. */}
                     <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>
-                      #{invoiceNum} · Created {formatDate(item.created_at)}
+                      #{invoiceNum} · Created {formatDateTime(item.created_at)}
                     </Text>
                     {item.due_date && (
                       <Text style={{ fontSize: 13, marginTop: 1, color: isOverdue ? COLORS.danger : COLORS.textSecondary, fontWeight: isOverdue ? '600' : '400' }}>
