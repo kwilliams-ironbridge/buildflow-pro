@@ -196,7 +196,12 @@ function setEstimateStatus(id: string, status: Estimate['status']): Promise<Esti
   return mutate((db) => {
     const i = db.estimates.findIndex((e) => e.id === id);
     if (i === -1) throw notFound('Estimate', id);
-    db.estimates[i] = { ...db.estimates[i], status };
+    // Stamp WHEN the status changed, not just that it did. "Sent last Tuesday"
+    // is the thing you need three weeks later; the status alone never says it.
+    const stamped = { ...db.estimates[i], status };
+    if (status === 'sent' && !stamped.sent_at) stamped.sent_at = now();
+    if (status === 'approved' && !stamped.approved_at) stamped.approved_at = now();
+    db.estimates[i] = stamped;
     return withCustomer(db.estimates[i], db);
   });
 }
@@ -246,7 +251,11 @@ export async function updateJobStatus(id: string, status: Job['status']): Promis
   return mutate((db) => {
     const i = db.jobs.findIndex((j) => j.id === id);
     if (i === -1) throw notFound('Job', id);
-    db.jobs[i] = { ...db.jobs[i], status };
+    // The scheduled date is a plan. These two are what actually happened.
+    const stamped = { ...db.jobs[i], status };
+    if (status === 'in_progress' && !stamped.started_at) stamped.started_at = now();
+    if (status === 'completed' && !stamped.completed_at) stamped.completed_at = now();
+    db.jobs[i] = stamped;
     return withJobCustomer(db.jobs[i], db);
   });
 }
@@ -360,7 +369,11 @@ export async function sendInvoice(id: string): Promise<Invoice> {
   return mutate((db) => {
     const i = db.invoices.findIndex((x) => x.id === id);
     if (i === -1) throw notFound('Invoice', id);
-    db.invoices[i] = { ...db.invoices[i], status: 'sent' };
+    db.invoices[i] = {
+      ...db.invoices[i],
+      status: 'sent',
+      sent_at: db.invoices[i].sent_at || now(),
+    };
     return withCustomer(db.invoices[i], db);
   });
 }
@@ -392,6 +405,9 @@ export async function recordPayment(
       balance_due: balanceDue,
       // Once settled the invoice is paid and stops ageing into overdue.
       status: balanceDue === 0 ? 'paid' : inv.status,
+      // The date it actually got paid in full. Partial payments do not set it,
+      // and it is never overwritten by a later correction.
+      paid_at: balanceDue === 0 ? inv.paid_at || now() : inv.paid_at,
     };
   });
   return getInvoice(id);

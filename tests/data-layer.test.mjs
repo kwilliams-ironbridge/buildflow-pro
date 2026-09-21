@@ -153,6 +153,58 @@ describe("BuildFlow data layer", () => {
   assert.equal(dash.open_estimates.length, 1, "a draft estimate must show as open on the dashboard");
 });
 
+  it("every status change stamps when it happened", async () => {
+    await fresh();
+    const customer = await api.createCustomer({
+      name: "Stamp Co", phone: "555-0105", email: "s@x.com", address: "5 Stamp St",
+    });
+
+    // Estimate: sent, then approved.
+    const est = await api.createEstimate({
+      customer_id: customer.id,
+      title: "Deck",
+      line_items: [{ description: "Work", quantity: 1, unit_price: 400 }],
+    });
+    assert.equal(est.sent_at, undefined, "a draft has not been sent");
+    const sentEst = await api.sendEstimate(est.id);
+    assert.ok(sentEst.sent_at, "sending must stamp sent_at");
+    const okEst = await api.approveEstimate(est.id);
+    assert.ok(okEst.approved_at, "approving must stamp approved_at");
+
+    // Job: started, then completed.
+    const job = await api.createJob({
+      customer_id: customer.id,
+      title: "Deck",
+      scheduled_date: new Date().toISOString().split("T")[0],
+    });
+    assert.equal(job.started_at, undefined, "a scheduled job has not started");
+    const running = await api.updateJobStatus(job.id, "in_progress");
+    assert.ok(running.started_at, "starting must stamp started_at");
+    const done = await api.updateJobStatus(job.id, "completed");
+    assert.ok(done.completed_at, "completing must stamp completed_at");
+
+    // Invoice: sent, part paid, paid in full.
+    const inv = await api.createInvoice({
+      customer_id: customer.id,
+      line_items: [{ description: "Deck", quantity: 1, unit_price: 400 }],
+    });
+    const sentInv = await api.sendInvoice(inv.id);
+    assert.ok(sentInv.sent_at, "sending must stamp sent_at");
+
+    const part = await api.recordPayment(inv.id, { amount: 100, payment_method: "cash" });
+    assert.equal(part.paid_at, undefined, "a partial payment must NOT stamp paid_at");
+
+    const full = await api.recordPayment(inv.id, { amount: 300, payment_method: "cash" });
+    assert.ok(full.paid_at, "clearing the balance must stamp paid_at");
+    assert.equal(full.payments.length, 2, "both payments are kept");
+    assert.ok(full.payments[0].created_at, "each payment records when it was entered");
+
+    // And all of it survives a restart.
+    api.__dropCacheForTests();
+    const reloaded = await api.getInvoice(inv.id);
+    assert.equal(reloaded.paid_at, full.paid_at, "the paid date must persist");
+  });
+
   it("a corrupt data file does not throw, it starts empty", async () => {
   await fresh();
   await api.__writeRawForTests("{ this is not json");

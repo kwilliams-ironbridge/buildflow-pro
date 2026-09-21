@@ -35,6 +35,10 @@ export interface Estimate {
   total: number;
   valid_until?: string;
   created_at: string;
+  /** Stamped when the estimate is marked sent. */
+  sent_at?: string;
+  /** Stamped when the customer approves it. */
+  approved_at?: string;
   customer?: { id: string; name: string };
 }
 
@@ -52,6 +56,10 @@ export interface Job {
   scheduled_time?: string;
   crew_notes?: string;
   created_at: string;
+  /** Stamped when the crew actually starts, which is rarely the scheduled day. */
+  started_at?: string;
+  /** Stamped when the job is marked complete. */
+  completed_at?: string;
   customer?: { id: string; name: string; address: string };
   estimate_id?: string;
 }
@@ -100,6 +108,10 @@ export interface Invoice {
   due_date?: string;
   notes?: string;
   created_at: string;
+  /** Stamped the moment the invoice is marked sent. */
+  sent_at?: string;
+  /** Stamped the moment the balance reaches zero. The date it got paid. */
+  paid_at?: string;
   customer?: { id: string; name: string };
 }
 

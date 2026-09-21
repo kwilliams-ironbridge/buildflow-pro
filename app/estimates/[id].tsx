@@ -23,6 +23,18 @@ function formatDate(dateStr?: string): string {
   return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+
+/** Date and time, for the moments where "when exactly" is the question. */
+function formatDateTime(dateStr?: string): string {
+  if (!dateStr) return '\u2014';
+  const d = new Date(dateStr);
+  return (
+    d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+    ' at ' +
+    d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  );
+}
+
 function groupLineItems(items: LineItem[]): Record<string, LineItem[]> {
   return items.reduce((acc, item) => {
     const key = item.type;
@@ -177,9 +189,25 @@ export default function EstimateDetailScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Calendar size={14} color={COLORS.textTertiary} />
               <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>
-                Created {createdDisplay}
+                Created {formatDateTime(estimate.created_at)}
               </Text>
             </View>
+            {estimate.sent_at ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Calendar size={14} color={COLORS.textTertiary} />
+                <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>
+                  Sent {formatDateTime(estimate.sent_at)}
+                </Text>
+              </View>
+            ) : null}
+            {estimate.approved_at ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Calendar size={14} color={COLORS.accent} />
+                <Text style={{ fontSize: 14, color: COLORS.accent, fontWeight: '600' }}>
+                  Approved {formatDateTime(estimate.approved_at)}
+                </Text>
+              </View>
+            ) : null}
             {estimate.valid_until && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Calendar size={14} color={COLORS.textTertiary} />

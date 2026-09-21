@@ -22,8 +22,19 @@ function formatCurrency(amount: number): string {
 }
 
 function formatDate(dateStr?: string): string {
-  if (!dateStr) return '—';
+  if (!dateStr) return '\u2014';
   return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+/** Date and time. Used wherever "when exactly" is the thing being asked. */
+function formatDateTime(dateStr?: string): string {
+  if (!dateStr) return '\u2014';
+  const d = new Date(dateStr);
+  return (
+    d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+    ' at ' +
+    d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  );
 }
 
 function isOverdueDate(dateStr?: string): boolean {
@@ -230,13 +241,32 @@ export default function InvoiceDetailScreen() {
             </View>
           </View>
 
-          {/* Created date. An invoice with no record of when it was written is
-              hard to argue about with a customer three months later. */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
-            <Calendar size={14} color={COLORS.textTertiary} />
-            <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>
-              Created {formatDate(invoice.created_at)}
-            </Text>
+          {/* The invoice's own history. Three months later, "when did I send
+              this and when did they pay" is the only question that matters,
+              and a status badge alone never answers it. */}
+          <View style={{ marginTop: 12, gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Calendar size={14} color={COLORS.textTertiary} />
+              <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>
+                Created {formatDateTime(invoice.created_at)}
+              </Text>
+            </View>
+            {invoice.sent_at ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Calendar size={14} color={COLORS.textTertiary} />
+                <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>
+                  Sent {formatDateTime(invoice.sent_at)}
+                </Text>
+              </View>
+            ) : null}
+            {invoice.paid_at ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Calendar size={14} color={COLORS.accent} />
+                <Text style={{ fontSize: 14, color: COLORS.accent, fontWeight: '600' }}>
+                  Paid in full {formatDateTime(invoice.paid_at)}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           {/* Due date */}
@@ -294,7 +324,14 @@ export default function InvoiceDetailScreen() {
               <View key={payment.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.divider }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 14, fontWeight: '500', color: COLORS.text }}>{PAYMENT_METHOD_LABELS[payment.payment_method]}</Text>
-                  <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>{formatDate(payment.payment_date)}{payment.notes ? ` · ${payment.notes}` : ''}</Text>
+                  <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>
+                    {formatDate(payment.payment_date)}{payment.notes ? ` \u00b7 ${payment.notes}` : ''}
+                  </Text>
+                  {/* When it was entered, which can differ from the payment date
+                      the user typed in. Useful when a figure is disputed. */}
+                  <Text style={{ fontSize: 12, color: COLORS.textTertiary }}>
+                    Recorded {formatDateTime(payment.created_at)}
+                  </Text>
                 </View>
                 <Text style={{ fontSize: 15, fontWeight: '700', color: COLORS.accent, fontVariant: ['tabular-nums'] }}>
                   +{formatCurrency(payment.amount)}

@@ -189,6 +189,11 @@ export default function CustomerDetailScreen() {
           ) : (
             <View style={{ gap: 14 }}>
               <Text style={{ fontSize: 20, fontWeight: '700', color: COLORS.text }}>{customer.name}</Text>
+              {/* When they became a customer. Useful on its own, and it is the
+                  first thing asked when someone claims a longer history. */}
+              <Text style={{ fontSize: 13, color: COLORS.textTertiary, marginTop: -8 }}>
+                Customer since {formatDate(customer.created_at)}
+              </Text>
               <AnimatedPressable onPress={() => {
                 console.log(`[CustomerDetail] Call ${customer.phone}`);
                 Linking.openURL(`tel:${customer.phone}`);

@@ -44,6 +44,17 @@ function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+/** Date and time, for the moments where "when exactly" is the question. */
+function formatDateTime(dateStr?: string): string {
+  if (!dateStr) return '\u2014';
+  const d = new Date(dateStr);
+  return (
+    d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+    ' at ' +
+    d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  );
+}
+
 function formatTime(time?: string): string {
   if (!time) return '';
   const [h, m] = time.split(':').map(Number);
@@ -258,9 +269,27 @@ export default function JobDetailScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Calendar size={14} color={COLORS.textTertiary} />
               <Text style={{ fontSize: 14, color: COLORS.textTertiary }}>
-                Created {formatDate(job.created_at)}
+                Created {formatDateTime(job.created_at)}
               </Text>
             </View>
+            {/* Scheduled is the plan. These two are what actually happened,
+                and they are what an hours dispute turns on. */}
+            {job.started_at ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Clock size={14} color={COLORS.textTertiary} />
+                <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>
+                  Started {formatDateTime(job.started_at)}
+                </Text>
+              </View>
+            ) : null}
+            {job.completed_at ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Clock size={14} color={COLORS.accent} />
+                <Text style={{ fontSize: 14, color: COLORS.accent, fontWeight: '600' }}>
+                  Completed {formatDateTime(job.completed_at)}
+                </Text>
+              </View>
+            ) : null}
             {timeDisplay ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Clock size={14} color={COLORS.textTertiary} />
