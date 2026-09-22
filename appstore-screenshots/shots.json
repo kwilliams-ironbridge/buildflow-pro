@@ -1,0 +1,7 @@
+[
+  { "src": "src/01-home.png",      "out": "01-home.png",      "line1": "Your whole business", "line2": "on one screen" },
+  { "src": "src/02-customers.png", "out": "02-customers.png", "line1": "Every customer",      "line2": "in one place" },
+  { "src": "src/03-estimate.png",  "out": "03-estimate.png",  "line1": "Build an estimate",   "line2": "in two minutes" },
+  { "src": "src/04-schedule.png",  "out": "04-schedule.png",  "line1": "See the week",        "line2": "at a glance" },
+  { "src": "src/05-invoice.png",   "out": "05-invoice.png",   "line1": "Get paid",            "line2": "and know when" }
+]
