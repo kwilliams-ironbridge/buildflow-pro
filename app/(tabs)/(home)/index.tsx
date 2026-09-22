@@ -32,7 +32,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { SkeletonList } from '@/components/SkeletonLoader';
 import { getDashboard, DashboardData, Job, Estimate, Invoice } from '@/utils/api';
-import { getProfile, greetingName, EMPTY_PROFILE, type ProfileData } from '@/utils/profileStorage';
+import { getProfile, greetingName, hasProfile, EMPTY_PROFILE, type ProfileData } from '@/utils/profileStorage';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -375,9 +375,34 @@ export default function DashboardScreen() {
               {greeting}
             </Text>
           </View>
-          <Text style={{ fontSize: 30, fontWeight: '700', color: COLORS.text, letterSpacing: -0.5 }}>
-            {greetingName(profile)}
-          </Text>
+          {/* With a name saved this reads "Good morning / Kenyatta". Without
+              one, greetingName falls back to the word "there", and the layout
+              printed it as a 30 point headline: "Good morning" over a giant
+              "there". It looked like the app had failed to load something.
+              A brand new user has no name saved by definition, so that was
+              the very first thing anyone saw. Give them the setup prompt
+              instead, and make it do something. */}
+          {hasProfile(profile) ? (
+            <Text style={{ fontSize: 30, fontWeight: '700', color: COLORS.text, letterSpacing: -0.5 }}>
+              {greetingName(profile)}
+            </Text>
+          ) : (
+            <Pressable
+              onPress={() => router.push('/profile')}
+              accessibilityRole="button"
+              accessibilityLabel="Add your name and business"
+            >
+              <Text style={{ fontSize: 30, fontWeight: '700', color: COLORS.text, letterSpacing: -0.5 }}>
+                Let&apos;s set you up
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 6 }}>
+                <Text style={{ fontSize: 15, fontWeight: '600', color: COLORS.primary }}>
+                  Add your name and business
+                </Text>
+                <ChevronRight size={16} color={COLORS.primary} />
+              </View>
+            </Pressable>
+          )}
         </Animated.View>
 
         {/* Stats Grid */}
