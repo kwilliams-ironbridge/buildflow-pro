@@ -27,27 +27,41 @@ import { useSubscription } from "@/contexts/SubscriptionContext";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-// Premium features for the paywall
+/**
+ * What the paywall is allowed to say.
+ *
+ * The previous list promised "Cloud Sync & Backup: automatic backup and sync
+ * across all your devices" and "automated reminders". BuildFlow stores
+ * everything on the device. There is no server, no account and no network call
+ * in the data layer, so neither of those exists and neither ever has. It also
+ * claimed job profitability and client insights, which no screen computes.
+ *
+ * This app has already been rejected under Guideline 2.3.1 for describing
+ * things it does not do, and a false claim attached to a paid subscription is
+ * the worst place to make one. Every line below is something you can watch
+ * happen on a device today. Nothing goes in this array that does not already
+ * work.
+ */
 const FEATURES = [
   {
     icon: "∞",
-    title: "Unlimited Jobs & Estimates",
-    description: "Create unlimited jobs, estimates, and invoices for all your projects",
+    title: "No limits",
+    description: "As many customers, estimates, jobs and invoices as the work takes",
+  },
+  {
+    icon: "→",
+    title: "Estimate to invoice in one flow",
+    description: "Approve an estimate, turn it into a job, invoice it, record the payment",
+  },
+  {
+    icon: "⏱",
+    title: "Hours and photos on every job",
+    description: "Log time as you work and attach before and after photos to the job",
   },
   {
     icon: "$",
-    title: "Advanced Invoicing",
-    description: "Professional invoices with payment tracking and automated reminders",
-  },
-  {
-    icon: "📊",
-    title: "Business Analytics",
-    description: "Revenue reports, job profitability, and client insights",
-  },
-  {
-    icon: "☁",
-    title: "Cloud Sync & Backup",
-    description: "Automatic backup and sync across all your devices",
+    title: "Know what you are owed",
+    description: "Revenue this month, outstanding balance, and the date every record was created",
   },
 ];
 
