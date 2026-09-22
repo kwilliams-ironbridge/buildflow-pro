@@ -6,7 +6,8 @@
 //   2. The data layer stores what it is given, a cold install is truly cold,
 //      and "Delete Everything" leaves nothing behind.
 //   3. No dead buttons, stale tabs or dead routes.
-//   4. No screen a user can reach and not leave.
+//   4. No screen a user can reach and not leave, and no control that
+//      refuses without saying so.
 //   5. The thing about to be built is the thing that was just fixed.
 //
 // A build that would have shipped a broken save now stops here instead, on a
@@ -113,6 +114,15 @@ if (reach.code !== 0) {
   failed = true;
 } else {
   console.log(reach.out.trim() || "ok  every screen has a way out");
+}
+
+const silent = run("Silent refusals", "node", ["scripts/audit-silent-failures.mjs"]);
+if (silent.code !== 0) {
+  console.error(silent.out);
+  console.error("FAIL: a button gives up without telling the user why.");
+  failed = true;
+} else {
+  console.log(silent.out.trim() || "ok  no handler fails silently");
 }
 
 // 5 -------------------------------------------------------------------------

@@ -16,6 +16,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { LineItemRow } from '@/components/LineItemRow';
 import { SkeletonList } from '@/components/SkeletonLoader';
 import { getInvoice, sendInvoice, recordPayment, InvoiceDetail, Payment } from '@/utils/api';
+import { reportMissing } from '@/utils/formFeedback';
 
 function formatCurrency(amount: number): string {
   return '$' + Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -96,7 +97,10 @@ export default function InvoiceDetailScreen() {
   }, [id]);
 
   const handleRecordPayment = useCallback(async () => {
-    if (!paymentForm.amount) return;
+    if (!paymentForm.amount) {
+      reportMissing(['Amount: enter how much was paid']);
+      return;
+    }
     console.log(`[InvoiceDetail] Record payment for invoice ${id}`, paymentForm);
     setSavingPayment(true);
     try {

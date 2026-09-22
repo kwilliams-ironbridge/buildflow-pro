@@ -122,6 +122,8 @@ export default function PaywallScreen() {
 
   // Handle purchase
   const handlePurchase = async () => {
+    // silent-ok: the Subscribe button is disabled and styled disabled
+    // whenever no package is selected, so a tap cannot reach this.
     if (!selectedPackage) return;
     console.log('[Paywall] Purchase initiated — package:', selectedPackage.identifier);
 
@@ -171,6 +173,8 @@ export default function PaywallScreen() {
   // Note: Alert.alert with multiple buttons silently fails on React Native Web,
   // so we use a custom View-based dialog overlay instead.
   const handleWebMockPurchase = async () => {
+    // silent-ok: the Subscribe button is disabled and styled disabled
+    // whenever no package is selected, so a tap cannot reach this.
     if (!selectedPackage) return;
     setWebMockState("processing");
     await new Promise((resolve) => setTimeout(resolve, 400));

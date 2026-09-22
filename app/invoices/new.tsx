@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -10,13 +10,14 @@ import {
   Modal,
   FlatList,
 } from 'react-native';
-import { useRouter, Stack, useLocalSearchParams } from 'expo-router';
+import { useRouter, Stack, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Plus, Trash2, ChevronDown, X } from 'lucide-react-native';
 import { COLORS } from '@/constants/Colors';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { CustomerAvatar } from '@/components/CustomerAvatar';
 import { listCustomers, listEstimates, getEstimate, createInvoice, Customer, Estimate, LineItem } from '@/utils/api';
+import { reportMissing } from '@/utils/formFeedback';
 
 type LineItemDraft = Omit<LineItem, 'id' | 'total'>;
 
@@ -33,6 +34,33 @@ export default function NewInvoiceScreen() {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [selectedEstimate, setSelectedEstimate] = useState<Estimate | null>(null);
   const [showCustomerPicker, setShowCustomerPicker] = useState(false);
+
+  /**
+   * "New customer" looked like a dead button, and for a brand new user with no
+   * customers it was the end of the road: the sheet slid away and nothing
+   * happened, so no estimate, job or invoice could ever be created.
+   *
+   * It was never dead. It closed the sheet and pushed in the same tick, and a
+   * navigation that lands while a pageSheet is still animating away gets
+   * dropped on the floor. So the route waits until the sheet is actually gone.
+   * onDismiss is the exact signal on iOS and the timer is the fallback;
+   * whichever fires first clears the ref, so the push happens once.
+   */
+  const pendingRoute = useRef<string | null>(null);
+  const awaitingNewCustomer = useRef(false);
+
+  const flushPendingRoute = useCallback(() => {
+    const next = pendingRoute.current;
+    pendingRoute.current = null;
+    if (next) router.push(next as any);
+  }, [router]);
+
+  const goCreateCustomer = useCallback(() => {
+    awaitingNewCustomer.current = true;
+    pendingRoute.current = '/customers/new?pick=1';
+    setShowCustomerPicker(false);
+    setTimeout(flushPendingRoute, 450);
+  }, [flushPendingRoute]);
   const [showEstimatePicker, setShowEstimatePicker] = useState(false);
   const [dueDate, setDueDate] = useState<Date | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -43,14 +71,29 @@ export default function NewInvoiceScreen() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  // On focus, not on mount. This screen stays mounted while the user goes
+  // off to create a customer, so a mount-only load would come back to a
+  // picker that still says there are none.
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [])
+  );
 
   const loadData = async () => {
     try {
       const [custData, estData] = await Promise.all([listCustomers(), listEstimates()]);
       setCustomers(custData);
+
+      // Coming back from "New customer": select the one just created so the
+      // user is not asked to find it in a list they have only one entry in.
+      if (awaitingNewCustomer.current && custData.length) {
+        awaitingNewCustomer.current = false;
+        const newest = [...custData].sort((a, b) =>
+          String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))
+        )[0];
+        if (newest) setSelectedCustomer(newest);
+      }
       setEstimates(estData);
 
       if (params.customer_id) {
@@ -106,7 +149,10 @@ export default function NewInvoiceScreen() {
     const newErrors: Record<string, string> = {};
     if (!selectedCustomer) newErrors.customer = 'Select a customer';
     setErrors(newErrors);
-    if (Object.keys(newErrors).length > 0) return;
+    if (Object.keys(newErrors).length > 0) {
+      reportMissing(Object.values(newErrors));
+      return;
+    }
 
     setSaving(true);
     try {
@@ -299,7 +345,12 @@ export default function NewInvoiceScreen() {
       </ScrollView>
 
       {/* Customer picker modal */}
-      <Modal visible={showCustomerPicker} animationType="slide" presentationStyle="pageSheet">
+      <Modal
+        visible={showCustomerPicker}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onDismiss={flushPendingRoute}
+      >
         <View style={{ flex: 1, backgroundColor: COLORS.background }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border }}>
             <Text style={{ fontSize: 18, fontWeight: '700', color: COLORS.text }}>Select Customer</Text>
@@ -315,10 +366,7 @@ export default function NewInvoiceScreen() {
             // with no explanation and no way out but the X. Both the header row
             // and the empty state now lead straight to creating a customer.
             ListHeaderComponent={
-              <AnimatedPressable onPress={() => {
-                setShowCustomerPicker(false);
-                router.push('/customers/new');
-              }}>
+              <AnimatedPressable onPress={goCreateCustomer}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: COLORS.surface, borderRadius: 12, marginBottom: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.primary }}>
                   <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primaryMuted }}>
                     <Text style={{ fontSize: 20, color: COLORS.primary, lineHeight: 22 }}>+</Text>

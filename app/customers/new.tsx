@@ -7,8 +7,9 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Keyboard,
 } from 'react-native';
-import { useRouter, Stack } from 'expo-router';
+import { useRouter, Stack, useLocalSearchParams } from 'expo-router';
 import { COLORS } from '@/constants/Colors';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { createCustomer } from '@/utils/api';
@@ -58,6 +59,7 @@ function validate(data: FormData): FieldErrors {
 
 export default function NewCustomerScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ pick?: string }>();
   const [formData, setFormData] = useState<FormData>({ name: '', phone: '', email: '', address: '', notes: '' });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
@@ -77,6 +79,8 @@ export default function NewCustomerScreen() {
     }
   }, [formData, touched]);
 
+  const scroller = useRef<ScrollView>(null);
+
   const handleSave = useCallback(async () => {
     console.log('[NewCustomer] Save button pressed', formData);
     const allTouched = new Set(FIELDS.map(f => f.key));
@@ -84,7 +88,20 @@ export default function NewCustomerScreen() {
     const newErrors = validate(formData);
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) {
+      // This used to just return. The red text appeared next to fields that
+      // were scrolled off the top of the screen behind the keyboard, so from
+      // where the user is sitting the Save button simply does nothing. A
+      // button that refuses has to say so where the thumb already is.
       console.log('[NewCustomer] Validation failed', newErrors);
+      Keyboard.dismiss();
+      scroller.current?.scrollTo({ y: 0, animated: true });
+      const missing = FIELDS
+        .filter(f => newErrors[f.key as keyof FieldErrors])
+        .map(f => '\u2022 ' + f.label + ': ' + newErrors[f.key as keyof FieldErrors]);
+      Alert.alert(
+        missing.length === 1 ? 'One thing is missing' : 'A few things are missing',
+        missing.join('\n')
+      );
       return;
     }
     setSaving(true);
@@ -97,6 +114,13 @@ export default function NewCustomerScreen() {
         notes: formData.notes.trim() || undefined,
       });
       console.log('[NewCustomer] Customer created', customer.id);
+      // Opened from a Select Customer sheet: go back to the half-written
+      // estimate, job or invoice rather than stranding the user on a customer
+      // detail screen two steps away from the thing they were building.
+      if (params.pick === '1') {
+        router.back();
+        return;
+      }
       router.replace(`/customers/${customer.id}` as any);
     } catch (e) {
       console.error('[NewCustomer] Create failed', e);
@@ -104,7 +128,7 @@ export default function NewCustomerScreen() {
     } finally {
       setSaving(false);
     }
-  }, [formData, router]);
+  }, [formData, router, params.pick]);
 
   return (
     <KeyboardAvoidingView
@@ -126,6 +150,7 @@ export default function NewCustomerScreen() {
       />
 
       <ScrollView
+        ref={scroller}
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

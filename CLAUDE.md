@@ -16,9 +16,9 @@ submission to learn.
 npm run ship
 ```
 
-That runs `scripts/preflight.mjs --ship` and only builds if all five checks
+That runs `scripts/preflight.mjs --ship` and only builds if all six checks
 pass: type check, data layer and cold-install tests, screen audit, dead-end
-audit, build identity. Never call `eas build` directly. A build costs real
+audit, silent-refusal audit, build identity. Never call `eas build` directly. A build costs real
 money and this project is already deep into overage.
 
 `npm run preflight` runs the checks alone, for free. On its own it treats the
@@ -72,6 +72,27 @@ app replaces into and fails if any branch has no unconditional exit. A branch
 that traps on purpose opts out with `// reachability-ok: <why>` above its
 `return`, and the reason has to be real.
 
+### A button that refuses has to say so
+
+Build 39 shipped two controls that did nothing when tapped, both in the first
+flow a new user walks. "New customer" closed the sheet and navigated in the
+same tick, so the navigation was dropped while the pageSheet was still
+animating away. "Save Customer" found a missing field and returned, and the
+red text rendered beside a field scrolled off the top behind the keyboard.
+
+Neither is a dead button in the sense `audit-screens.mjs` looks for. The
+handler is wired, it runs, it does real work, then it gives up quietly, which
+from the thumb's point of view is identical to a broken app.
+
+`scripts/audit-silent-failures.mjs` fails the build on any `handle*` action
+handler with a bail-out path that calls nothing the user can perceive. Use
+`reportMissing()` from `utils/formFeedback.ts`. A genuine re-entry guard
+(`if (saving) return`) is allowed automatically; anything else needs
+`// silent-ok: <why>` and a reason that holds up.
+
+Navigating out of a `Modal` waits for the sheet to actually dismiss. Never
+`router.push` in the same tick as closing one.
+
 ### A wipe has to wipe everything
 
 "Delete Everything" cleared the records and the onboarding flag and left the
@@ -109,6 +130,8 @@ not "fix" the baseline number to make a build pass.
 - `scripts/preflight.mjs` — the gate.
 - `scripts/audit-screens.mjs` — dead buttons, stale tabs, dead routes.
 - `scripts/audit-reachability.mjs` — screens a user can enter and not leave.
+- `scripts/audit-silent-failures.mjs` — buttons that refuse without saying so.
+- `utils/formFeedback.ts` — how a refusal is announced.
 - `scripts/check-shipped.mjs` — is the build what was just fixed.
 - `tests/first-run.test.mjs` — cold install, and the wipe that misses nothing.
 - `RELEASE-CHECKLIST.md` — the cold install pass, and the gate before sharing

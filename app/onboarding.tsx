@@ -62,6 +62,8 @@ export default function OnboardingScreen() {
 
   const handleContinue = async () => {
     console.log('[Onboarding] handleContinue called', { currentStep, selectedOption, isAnimating: isAnimating.current });
+    // silent-ok: the Continue button is disabled and rendered at 0.4 opacity
+    // until an option is chosen, so this path is unreachable by tapping.
     if (!selectedOption) {
       console.log('[Onboarding] No selectedOption, returning early');
       return;

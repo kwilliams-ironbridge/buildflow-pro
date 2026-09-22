@@ -28,6 +28,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { SectionHeader } from '@/components/SectionHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { SkeletonList } from '@/components/SkeletonLoader';
+import { reportMissing } from '@/utils/formFeedback';
 import {
   getJob,
   updateJobStatus,
@@ -113,7 +114,10 @@ export default function JobDetailScreen() {
   }, [id]);
 
   const handleAddNote = useCallback(async () => {
-    if (!noteText.trim()) return;
+    if (!noteText.trim()) {
+      reportMissing(['Note: type something before adding it']);
+      return;
+    }
     console.log(`[JobDetail] Add note to job ${id}`, noteText);
     setAddingNote(true);
     try {
@@ -128,7 +132,13 @@ export default function JobDetailScreen() {
   }, [id, noteText]);
 
   const handleAddTime = useCallback(async () => {
-    if (!timeForm.worker_name.trim() || !timeForm.hours) return;
+    if (!timeForm.worker_name.trim() || !timeForm.hours) {
+      reportMissing([
+        !timeForm.worker_name.trim() ? 'Worker name: who did the work' : '',
+        !timeForm.hours ? 'Hours: how long it took' : '',
+      ]);
+      return;
+    }
     console.log(`[JobDetail] Add time entry to job ${id}`, timeForm);
     setSavingTime(true);
     try {

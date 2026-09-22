@@ -62,6 +62,8 @@ export default function CustomerDetailScreen() {
   };
 
   const handleSave = useCallback(async () => {
+    // silent-ok: the edit form only renders once the customer has loaded, so
+    // there is no Save button on screen to press while this is null.
     if (!customer) return;
     console.log(`[CustomerDetail] Saving customer ${id}`, editData);
     setSaving(true);
