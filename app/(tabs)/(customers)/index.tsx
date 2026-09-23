@@ -123,11 +123,11 @@ export default function CustomersScreen() {
       <FlatList
         data={loading ? [] : filtered}
         keyExtractor={item => item.id}
-        contentInsetAdjustmentBehavior="automatic"
+        contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120, paddingTop: 8 }}
         ListHeaderComponent={
-          <View style={{ paddingTop: insets.top + 60, marginBottom: 16 }}>
+          <View style={{ paddingTop: insets.top + 62, marginBottom: 16 }}>
             {/* Search bar */}
             <View
               style={{

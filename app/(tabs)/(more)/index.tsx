@@ -122,7 +122,7 @@ export default function MoreScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>
       <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
+        contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120, paddingTop: 8 }}
       >
