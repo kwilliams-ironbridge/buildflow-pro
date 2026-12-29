@@ -17,6 +17,7 @@ import { COLORS } from '@/constants/Colors';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { CustomerAvatar } from '@/components/CustomerAvatar';
 import { listCustomers, listEstimates, getEstimate, createInvoice, Customer, Estimate, LineItem } from '@/utils/api';
+import { toDayString } from '@/utils/dates';
 import { reportMissing } from '@/utils/formFeedback';
 
 type LineItemDraft = Omit<LineItem, 'id' | 'total'>;
@@ -161,7 +162,7 @@ export default function NewInvoiceScreen() {
         job_id: params.job_id,
         estimate_id: selectedEstimate?.id || params.estimate_id,
         line_items: lineItems,
-        due_date: dueDate ? dueDate.toISOString().split('T')[0] : undefined,
+        due_date: dueDate ? toDayString(dueDate) : undefined,
         notes: notes.trim() || undefined,
       });
       console.log('[NewInvoice] Invoice created', invoice.id);

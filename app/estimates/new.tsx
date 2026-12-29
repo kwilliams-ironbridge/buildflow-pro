@@ -17,6 +17,7 @@ import { COLORS } from '@/constants/Colors';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { CustomerAvatar } from '@/components/CustomerAvatar';
 import { listCustomers, createEstimate, getEstimate, Customer, LineItem } from '@/utils/api';
+import { toDayString } from '@/utils/dates';
 import { reportMissing } from '@/utils/formFeedback';
 
 type LineItemDraft = Omit<LineItem, 'id' | 'total'>;
@@ -150,7 +151,7 @@ export default function NewEstimateScreen() {
         title: title.trim(),
         description: description.trim() || undefined,
         line_items: lineItems,
-        valid_until: validUntil ? validUntil.toISOString().split('T')[0] : undefined,
+        valid_until: validUntil ? toDayString(validUntil) : undefined,
       });
       console.log('[NewEstimate] Created estimate', estimate.id);
       router.replace(`/estimates/${estimate.id}` as any);

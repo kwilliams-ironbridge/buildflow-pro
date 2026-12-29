@@ -13,15 +13,13 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { LineItemRow } from '@/components/LineItemRow';
 import { SkeletonList } from '@/components/SkeletonLoader';
 import { getEstimate, sendEstimate, approveEstimate, EstimateDetail, LineItem } from '@/utils/api';
+import { shareDocument } from '@/utils/shareDocument';
+import { formatDay as formatDate } from '@/utils/dates';
 
 function formatCurrency(amount: number): string {
   return '$' + Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function formatDate(dateStr?: string): string {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
 
 
 /** Date and time, for the moments where "when exactly" is the question. */
@@ -68,19 +66,44 @@ export default function EstimateDetailScreen() {
     }
   };
 
-  const handleSend = useCallback(async () => {
-    console.log(`[EstimateDetail] Send estimate ${id}`);
-    setActionLoading(true);
+  const markSent = useCallback(async () => {
     try {
       const updated = await sendEstimate(id);
-      setEstimate(prev => prev ? { ...prev, status: updated.status } : prev);
+      setEstimate(prev => prev ? { ...prev, status: updated.status, sent_at: updated.sent_at } : prev);
+    } catch (e) {
+      console.error('[EstimateDetail] Mark sent failed', e);
+      Alert.alert('Not marked as sent', 'Your estimate was shared, but BuildFlow could not save the change.');
+    }
+  }, [id]);
+
+  const handleSend = useCallback(async () => {
+    if (!estimate) {
+      Alert.alert('Still loading', 'Give it a second, then tap Send again.');
+      return;
+    }
+    setActionLoading(true);
+    try {
+      const outcome = await shareDocument({ kind: 'Estimate', ...estimate }, () => setActionLoading(false));
+      // silent-ok: the user closed the share sheet themselves, and the same
+      // Send button is still there.
+      if (outcome === 'cancelled') return;
+      // silent-ok: a second copy went out. It must not undo a later status.
+      if (estimate.status !== 'draft') return;
+      if (outcome === 'sent') {
+        await markSent();
+      } else {
+        Alert.alert('Mark as sent?', 'You saved, copied or printed this estimate. Does your customer have it?', [
+          { text: 'Not yet', style: 'cancel' },
+          { text: 'Mark as Sent', onPress: markSent },
+        ]);
+      }
     } catch (e) {
       console.error('[EstimateDetail] Send failed', e);
-      Alert.alert('Error', 'Could not send estimate. Please try again.');
+      Alert.alert('Could not send', 'Nothing was sent and this estimate was not changed. Please try again.');
     } finally {
       setActionLoading(false);
     }
-  }, [id]);
+  }, [estimate, markSent]);
 
   const handleApprove = useCallback(async () => {
     console.log(`[EstimateDetail] Approve estimate ${id}`);
@@ -300,12 +323,21 @@ export default function EstimateDetailScreen() {
           <AnimatedPressable onPress={handleSend} disabled={actionLoading}>
             <View style={{ backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center' }}>
               <Text style={{ fontSize: 16, fontWeight: '700', color: '#FFFFFF' }}>
-                {actionLoading ? 'Sending...' : 'Send Estimate'}
+                {actionLoading ? 'Getting it ready...' : 'Send Estimate'}
               </Text>
             </View>
           </AnimatedPressable>
         )}
 
+        {estimate.status === 'sent' && (
+          <AnimatedPressable onPress={handleSend} disabled={actionLoading}>
+            <View style={{ backgroundColor: COLORS.primaryMuted, borderRadius: 14, paddingVertical: 15, alignItems: 'center' }}>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: COLORS.primary }}>
+                {actionLoading ? 'Getting it ready...' : 'Send Again'}
+              </Text>
+            </View>
+          </AnimatedPressable>
+        )}
         {estimate.status === 'sent' && (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <AnimatedPressable onPress={handleApprove} disabled={actionLoading} style={{ flex: 1 }}>

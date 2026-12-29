@@ -16,16 +16,14 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { LineItemRow } from '@/components/LineItemRow';
 import { SkeletonList } from '@/components/SkeletonLoader';
 import { getInvoice, sendInvoice, recordPayment, InvoiceDetail, Payment } from '@/utils/api';
+import { shareDocument } from '@/utils/shareDocument';
+import { formatDay as formatDate } from '@/utils/dates';
 import { reportMissing } from '@/utils/formFeedback';
 
 function formatCurrency(amount: number): string {
   return '$' + Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function formatDate(dateStr?: string): string {
-  if (!dateStr) return '\u2014';
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
 
 /** Date and time. Used wherever "when exactly" is the thing being asked. */
 function formatDateTime(dateStr?: string): string {
@@ -82,19 +80,44 @@ export default function InvoiceDetailScreen() {
     }
   };
 
-  const handleSend = useCallback(async () => {
-    console.log(`[InvoiceDetail] Send invoice ${id}`);
-    setActionLoading(true);
+  const markSent = useCallback(async () => {
     try {
       const updated = await sendInvoice(id);
-      setInvoice(prev => prev ? { ...prev, status: updated.status } : prev);
+      setInvoice(prev => prev ? { ...prev, status: updated.status, sent_at: updated.sent_at } : prev);
+    } catch (e) {
+      console.error('[InvoiceDetail] Mark sent failed', e);
+      Alert.alert('Not marked as sent', 'Your invoice was shared, but BuildFlow could not save the change.');
+    }
+  }, [id]);
+
+  const handleSend = useCallback(async () => {
+    if (!invoice) {
+      Alert.alert('Still loading', 'Give it a second, then tap Send again.');
+      return;
+    }
+    setActionLoading(true);
+    try {
+      const outcome = await shareDocument({ kind: 'Invoice', ...invoice }, () => setActionLoading(false));
+      // silent-ok: the user closed the share sheet themselves, and the same
+      // Send button is still there.
+      if (outcome === 'cancelled') return;
+      // silent-ok: a second copy went out. It must not undo a later status.
+      if (invoice.status !== 'draft') return;
+      if (outcome === 'sent') {
+        await markSent();
+      } else {
+        Alert.alert('Mark as sent?', 'You saved, copied or printed this invoice. Does your customer have it?', [
+          { text: 'Not yet', style: 'cancel' },
+          { text: 'Mark as Sent', onPress: markSent },
+        ]);
+      }
     } catch (e) {
       console.error('[InvoiceDetail] Send failed', e);
-      Alert.alert('Error', 'Could not send invoice. Please try again.');
+      Alert.alert('Could not send', 'Nothing was sent and this invoice was not changed. Please try again.');
     } finally {
       setActionLoading(false);
     }
-  }, [id]);
+  }, [invoice, markSent]);
 
   const handleRecordPayment = useCallback(async () => {
     if (!paymentForm.amount) {
@@ -156,7 +179,7 @@ export default function InvoiceDetailScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 190 }}
       >
         {/* Paid banner */}
         {isPaid && (
@@ -358,13 +381,23 @@ export default function InvoiceDetailScreen() {
           borderTopColor: COLORS.border,
           padding: 16,
           paddingBottom: 32,
+          gap: 10,
         }}
       >
         {invoice.status === 'draft' && (
           <AnimatedPressable onPress={handleSend} disabled={actionLoading}>
             <View style={{ backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center' }}>
               <Text style={{ fontSize: 16, fontWeight: '700', color: '#FFFFFF' }}>
-                {actionLoading ? 'Sending...' : 'Send Invoice'}
+                {actionLoading ? 'Getting it ready...' : 'Send Invoice'}
+              </Text>
+            </View>
+          </AnimatedPressable>
+        )}
+        {(invoice.status === 'sent' || invoice.status === 'overdue') && (
+          <AnimatedPressable onPress={handleSend} disabled={actionLoading}>
+            <View style={{ backgroundColor: COLORS.primaryMuted, borderRadius: 14, paddingVertical: 15, alignItems: 'center' }}>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: COLORS.primary }}>
+                {actionLoading ? 'Getting it ready...' : 'Send Again'}
               </Text>
             </View>
           </AnimatedPressable>

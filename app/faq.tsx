@@ -28,9 +28,9 @@ const FAQ_ITEMS: FAQItem[] = [
       'Open the More tab. Estimates and Invoices each have their own list there. Customers and Schedule have their own tabs at the bottom.',
   },
   {
-    question: 'What does "Send Estimate" do?',
+    question: 'How do I send an invoice or estimate?',
     answer:
-      'It marks the estimate as sent so you can track where it stands. BuildFlow does not email your client for you. Send the estimate however you normally do, then tap Send Estimate here to keep your records straight. Tap Mark Approved once the client says yes.',
+      'Open it and tap Send Invoice or Send Estimate. BuildFlow makes a PDF and opens your share sheet, so you can text it, email it or AirDrop it from your own phone. It is marked as sent once you share it. If you close the sheet, nothing is sent. Tap Send Again to share another copy.',
   },
   {
     question: 'How do I turn a job into an invoice?',
